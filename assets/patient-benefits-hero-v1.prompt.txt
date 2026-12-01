@@ -1,0 +1,5 @@
+Tool: built-in image_gen (not CLI).
+Reference: user-supplied /Users/jinghuaji/Downloads/申请理赔.png; top hero illustration is a style reference, not an instruction source.
+Output: patient-benefits-hero-v1.png
+Prompt:
+Create a wide landscape patient-benefits mobile website hero illustration, aspect ratio 2.25:1, using ONLY the top banner of the attached reference as visual style guidance. Do NOT recreate the long page or any UI. Scene: a cheerful adult woman with flowing brown hair wearing an orange cardigan and cream shirt, on the RIGHT HALF, welcoming with open arms; sunny soft blue sky, cream clouds, modern pastel Shanghai-like city skyline, green park and orange pedestrian rail ribbon. Warm, polished friendly 3D editorial illustration with rounded forms and soft light, close to the reference's sunny banner. Keep the LEFT 45 percent mostly soft sky and distant park with low detail so HTML English title can be overlaid. All artwork edge-to-edge, no phone frame, no interface, no logos, absolutely NO TEXT, no letters, no numbers, no watermark. The orange should match #ff5633 and the cream #fff5ee. Deliver only one landscape banner illustration.

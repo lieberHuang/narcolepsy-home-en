@@ -262,8 +262,8 @@
     if(force)activeSession=null;
     if(activeSession&&state.sessions.some(s=>s.id===activeSession)){const selected=state.sessions.find(s=>s.id===activeSession);if(now()-new Date(selected.updated)<3*86400000)return selected;activeSession=null;force=true;}
     const recent=state.sessions.filter(s=>!s.id.startsWith('sample-')).sort((a,b)=>new Date(b.updated)-new Date(a.updated))[0];
-    if(!force&&recent&&now()-new Date(recent.updated)<3*86400000){activeSession=recent.id;return recent;}
-    const s={id:'session-'+(crypto.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2)),updated:now().toISOString(),messages:[]};state.sessions.unshift(s);activeSession=s.id;return s;
+    if(!force&&recent&&now()-new Date(recent.updated)<3*86400000){activeSession=recent.id;state.activeSessionId=recent.id;return recent;}
+    const s={id:'session-'+(crypto.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2)),updated:now().toISOString(),messages:[]};state.sessions.unshift(s);activeSession=s.id;state.activeSessionId=s.id;return s;
   }
   function faqAnswer(text){
     text=text.toLowerCase();
@@ -355,6 +355,15 @@
     return care.openPanel(title,body,footer,kind);
   }
   function closeModal(){if(!closeAssistantWorkflow())return;modalKind='';$('#modalRoot').innerHTML='';if(lastFocus?.isConnected)lastFocus.focus({preventScroll:true});lastFocus=null;}
+  function openBenefitIntroduction(){renderPaymentPage('Patient Benefits',window.MianbaoBenefitsView.markup({assetBase:'../',status:assistantPaymentMeta().tag}),window.MianbaoBenefitsView.footer(),'benefitIntroduction');}
+  function handleBenefitIntent(intent){
+    if(intent==='orders')return openPayment();
+    if(intent==='pharmacy'){window.parent.postMessage({type:'mianbao-open-pharmacy'},location.origin);return;}
+    if(intent==='hotline')return openSheet('Program helpline',`<div class="call-content"><h4>400-962-2181</h4><p>09:00–21:00 daily, excluding public holidays.</p><a class="primary-button" href="tel:4009622181">Call helpline</a></div>`,'','benefitHotline');
+    if(intent==='enroll'){if(patientEnrolled()){showToast('You are already enrolled. View your application progress.');return openPayment();}if(!paymentPageActive)openBenefitIntroduction();return openEnrollment();}
+    if(intent==='apply'){if(!paymentPageActive)openBenefitIntroduction();if(!patientEnrolled())return openPayment();const block=aidBlock(false);if(block){showToast(block);return openPayment();}return openApplication(false);}
+  }
+  document.addEventListener('click',event=>{const button=event.target.closest('[data-benefit-intent]');if(button)handleBenefitIntent(button.dataset.benefitIntent)});
   function openPayment(orderId){
     if(!paymentPageActive){care.beforeNavigate();closeModal();renderPaymentPage('Patient Benefits','','','payment');}
     if(orderId){selectedOrderId=orderId;return openOrder();}
@@ -455,7 +464,7 @@
     if(!pharmacy)return openSheet('WeCom support',`<section class="assistant-wecom-card"><div class="assistant-wecom-heading"><img src="assets/mianbao-guide-red.png" alt="Mianbao"><div><h3>Add WeCom support</h3><p>Mianbao helps you put your questions into words.</p></div></div><div class="assistant-wecom-qr"><img src="assets/wecom-qr-placeholder.svg" alt="Sample WeCom support QR code"><span>Sample QR code</span></div><p class="assistant-wecom-hint">Add support for help with patient benefits and using the service.</p></section>`,'','customerService');
 openSheet(pharmacy?'Contact sample pharmacy':'Support',`<div class="call-content"><div class="call-circle">${icon('phone')}</div><h4>${pharmacy?'Pharmacy phone number is not configured.':'400Support phone number not configured.'}</h4><p>${pharmacy?'The full version will use pharmacy phone numbers maintained by the service.':'The full version will open your device’s phone dialer.'}<br>This sample does not make real calls.</p></div>`,`<button class="primary-button" data-action="simulateCall">Simulate opening the phone dialer.</button>`,'call');}
   function actions(name,el){
-    const map={payment:()=>openPayment(),myService:openService,pharmacy:()=>care.openRecords(),orderPharmacy:()=>{showToast('See this application’s details for the pharmacy and contact information.');},records:()=>care.openRecords(),recordJourney:()=>openNativeJourney(),medications:()=>openNativeMedication(),newMedication:()=>openNativeMedication(),education:()=>care.showEducation(),call:()=>openCall(),pharmacyCall:()=>openCall(true),enroll:()=>paymentPageActive?openEnrollment():care.beginEnrollment(),apply:()=>{if(!paymentPageActive)return care.beginAid(false);const block=aidBlock(false);if(block)return showToast(block);openApplication(false)},reupload:()=>{if(!paymentPageActive)return care.beginAid(true);const block=aidBlock(true);if(block)return showToast(block);openApplication(true)},newChat:()=>{if(typing)return showToast('Wait for the current reply to finish.');care?.beforeNavigate();ensureSession(true);view='chat';save();render();$('#chatInput').focus();},loadMore:()=>{historyLimit+=3;care.openPanel('My services',serviceMarkup(),'','service');},sampleRx:()=>{pendingDraft.rx='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(documentSvg('diagnosis'));$('#rxUploadLabel').textContent='Sample diagnostic document is ready.';},sampleAll:()=>{pendingDraft.rx='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(documentSvg('prescription'));pendingDraft.invoice='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(documentSvg('invoice'));$('#rxUploadLabel').textContent='Sample prescription is ready.';if($('#invoiceUploadLabel'))$('#invoiceUploadLabel').textContent='Sample invoice is ready.';},done:()=>paymentPageActive?openPayment():care.collapsePanel(el.closest('[data-panel-id]')?.dataset.panelId),submittedOrder:openOrder,backToOrder:openOrder,simulateCall:()=>{showToast('Phone dialer simulated. No real call was made.');closeModal();},locate:()=>{currentCity='Shanghai';pharmacyQuery='';selectedPharmacy='p1';openPharmacy();showToast('Using the sample Shanghai location. Device location was not accessed.');}};
+    const map={payment:()=>openBenefitIntroduction(),myService:openService,pharmacy:()=>care.openRecords(),orderPharmacy:()=>{showToast('See this application’s details for the pharmacy and contact information.');},records:()=>care.openRecords(),recordJourney:()=>openNativeJourney(),medications:()=>openNativeMedication(),newMedication:()=>openNativeMedication(),education:()=>care.showEducation(),call:()=>openCall(),pharmacyCall:()=>openCall(true),enroll:()=>paymentPageActive?openEnrollment():care.beginEnrollment(),apply:()=>{if(!paymentPageActive)return care.beginAid(false);const block=aidBlock(false);if(block)return showToast(block);openApplication(false)},reupload:()=>{if(!paymentPageActive)return care.beginAid(true);const block=aidBlock(true);if(block)return showToast(block);openApplication(true)},newChat:startNewConversation,loadMore:()=>{historyLimit+=3;care.openPanel('My services',serviceMarkup(),'','service');},sampleRx:()=>{pendingDraft.rx='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(documentSvg('diagnosis'));$('#rxUploadLabel').textContent='Sample diagnostic document is ready.';},sampleAll:()=>{pendingDraft.rx='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(documentSvg('prescription'));pendingDraft.invoice='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(documentSvg('invoice'));$('#rxUploadLabel').textContent='Sample prescription is ready.';if($('#invoiceUploadLabel'))$('#invoiceUploadLabel').textContent='Sample invoice is ready.';},done:()=>paymentPageActive?openPayment():care.collapsePanel(el.closest('[data-panel-id]')?.dataset.panelId),submittedOrder:openOrder,backToOrder:openOrder,simulateCall:()=>{showToast('Phone dialer simulated. No real call was made.');closeModal();},locate:()=>{currentCity='Shanghai';pharmacyQuery='';selectedPharmacy='p1';openPharmacy();showToast('Using the sample Shanghai location. Device location was not accessed.');}};
     map[name]?.();
   }
   document.addEventListener('click',e=>{
@@ -506,13 +515,20 @@ openSheet(pharmacy?'Contact sample pharmacy':'Support',`<div class="call-content
   });
   document.addEventListener('submit',e=>{if(['enrollmentForm','applicationForm'].includes(e.target.id)){e.preventDefault();handleForm(e.target.id);}});
   $('#chatForm').addEventListener('submit',e=>{e.preventDefault();sendQuestion($('#chatInput').value);});
-  $('#profileButton').addEventListener('click',openService);
+  function startNewConversation(){
+    if(typing||assistantMediaBusy){showToast('Wait for the current reply or record to finish.');return;}
+    const previous=JSON.parse(JSON.stringify(state)),previousActive=activeSession,previousView=view;
+    care.beforeNavigate();care.pauseForChatMedia();ensureSession(true);view='chat';
+    if(!save()){state=previous;activeSession=previousActive;view=previousView;render();return;}
+    closePaymentPage();closeModal();care.clearComposer();$('#chatInput').value='';render();$('#appBody').scrollTop=0;$('#chatInput').focus();showToast('New conversation started.');
+  }
+  $('#profileButton').addEventListener('click',startNewConversation);
   $('.send-button').innerHTML=icon('send');
-  $('#paymentFloat').addEventListener('click',()=>openPayment());
+  $('#paymentFloat').addEventListener('click',openBenefitIntroduction);
   function clearChatHistory(){
     if(assistantMediaBusy){showToast('An entry is being saved. Wait before clearing chats.');return false;}
     const previous=JSON.parse(JSON.stringify(state));
-    care.clearChats();state.sessions=[];
+    care.clearChats();state.sessions=[];delete state.activeSessionId;
     if(!save()){state=previous;render();return false;}
     assistantMediaRevision++;cancelAiReply();clearTimeout(replyTimer);replyTimer=null;typing=false;activeSession=null;view='home';historyLimit=3;$('#chatInput').value='';
     closePaymentPage();closeModal();if(mobilePanelOverlay)closeMobilePanel();render();$('#appBody').scrollTop=0;showToast('Chat history cleared.');return true;
@@ -531,7 +547,7 @@ openSheet(pharmacy?'Contact sample pharmacy':'Support',`<div class="call-content
     getState:()=>state,getView:()=>view,getActive:()=>state.sessions.find(s=>s.id===activeSession),
     session:()=>ensureSession(),save,render,renderChat,esc,icon,showToast,closeModal,openSheet,
     changeView:()=>{view='chat';render();},
-    setSession:id=>{activeSession=id;view='chat';},
+    setSession:id=>{activeSession=id;state.activeSessionId=id;view='chat';},
     documentSvg,parseIdentity,aidBlock,openNativeJourney,
     submitEnrollment:v=>{const before=JSON.parse(JSON.stringify(state));state.patient={name:v.name,age:v.age,gender:v.gender};state.enrollment='enrollReview';if(!save()){state=before;return false;}return true;},
     submitAid:(flow)=>{
@@ -546,11 +562,12 @@ openSheet(pharmacy?'Contact sample pharmacy':'Support',`<div class="call-content
     openOrder:id=>{selectedOrderId=id;openOrder();}
   });
   care.prepareInitialView();
-  const savedConversation=state.sessions.filter(s=>!s.id.startsWith('sample-')&&s.messages.length).sort((a,b)=>new Date(b.updated)-new Date(a.updated))[0];
+  const savedConversation=state.sessions.find(s=>s.id===state.activeSessionId)||state.sessions.filter(s=>!s.id.startsWith('sample-')&&s.messages.length).sort((a,b)=>new Date(b.updated)-new Date(a.updated))[0];
   if(savedConversation){activeSession=savedConversation.id;view='chat';}
   render();openingView=false;
   // Demo deep links: index.html?order=latest or ?entry=wechat / ?entry=drug-search.
   const params=new URLSearchParams(location.search);
+  if(['apply','orders','enroll'].includes(params.get('benefitEntry')))handleBenefitIntent(params.get('benefitEntry'));
   if(params.has('order')){const o=latest();if(o){state.type=o.type;state.code=o.code;state.enrollment=o.code==='00'?'noApplication':o.code==='15'?'orderRejected':['10','20-pharmacy','21'].includes(o.code)?'orderReview':'approved';}render();openPayment(params.get('order')==='latest'?latest()?.id:params.get('order'));}
   if(params.get('entry')==='recordJourney')care.beginRecord();
   else if(params.has('entry'))showToast(params.get('entry')==='wechat'?'Opened from the official account welcome message.':'Opened from the direct-payment medication search.');

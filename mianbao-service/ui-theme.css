@@ -5,3 +5,5 @@ html,body{background:#fff5ee;color:#49382b}.device{background:radial-gradient(el
 .header-copy h2,.bubble,.feature strong,.article-item strong,.detail-row,.assistant-payment-header h2,.assistant-wecom-heading h3{color:#493428}.feature-icon,.inline-action{color:#ef7450}.primary-button,.send-button,.assistant-image-choices .primary-button{background:#ff5633;color:#fff}.conversation-action{color:#b76c45}.feature small,.article-item small,.article-item em,.assistant-wecom-hint{color:#a58f7d}.app-logo img,.bot-dot img,.assistant-wecom-heading img{object-fit:contain}.app-logo img{transform:scale(1.15)}
 
 .assistant-ai-response>p{white-space:pre-wrap;line-height:1.7}.assistant-ai-label{display:block;margin:0 0 7px;font-size:10px;color:#a58c79}.assistant-reply-error>p{line-height:1.6}.assistant-reply-error .inline-action{margin-top:8px}
+
+.new-chat-button{display:grid;place-items:center;flex-shrink:0;width:36px;height:36px;border:1px solid #ffd7c5;background:#fff0e7;color:#ff5633;border-radius:50%;padding:0}.new-chat-button>span{font-size:30px;font-weight:400;line-height:1;transform:translateY(-1px)}

@@ -66,3 +66,34 @@ The backend project and deployment files are in the sibling `mianbao-deepseek-ba
 English preview: https://lieberhuang.github.io/narcolepsy-home-en/?v=static-mascots-20261201
 
 This release includes static home/assistant illustrations, only the enlarged lower-right home animation, and the live Aliyun DeepSeek chat connection, with multi-turn context, AI labeling, timeout and retry. The independent English interface has no requirement or feedback sidebars. The backend model credential remains on Aliyun.
+
+## Local feedback update — 1 December 2026
+
+Preview: http://127.0.0.1:8894/?v=english-feedback-20261201
+
+This update is included in the GitHub Pages release at https://lieberhuang.github.io/narcolepsy-home-en/?v=patient-updates-20261201 .
+
+- Diagnosis date: one visible English date value with a transparent native date input. The native picker, keyboard input, maximum date, required validation and persisted value remain available; no native/custom text overlap.
+- Pharmacy Map: the default search center is Jinqiao Metro Station, Shanghai Line 9 (OSM node 4250052750, WGS84 31.2630973 / 121.6072301). The included road map and pharmacy snapshot were retrieved on 1 December 2026 from the [OpenStreetMap API](https://api.openstreetmap.org/api/0.6/map?bbox=121.578,31.237,121.638,31.290). Nearby pharmacies are filtered to 3 km and sorted by straight-line distance, with matching numbered markers, selected-place highlighting, external directions and recentering. The app does not request device location on entry. A live Overpass refresh retains the included records if unavailable. No medication stock or unverified opening hours are invented. OSM attribution and source links remain visible.
+- The Buy Medication home entry is now Patient Education. The latest session supports reservation, cancellation and an iCalendar file with a 15-minute alarm. This is a local demo reminder, not a real livestream booking service. Three past sessions open playable, captioned 18-second locally authored previews with chapters and saved playback position. Real broadcast/replay URLs can replace the files in `educationSessions`; no real stream was provided. The example upcoming session is 8 December 2026 at 19:00 Shanghai time.
+- Patient Benefits follows the supplied `申请理赔.png`: hero, three service shortcuts, introduction, eligibility, benefit table, enrollment and claim steps, document requirements, rules, hotline and fixed apply button. English content retains the reference amounts CNY 2,941 / 5,000 / 8,500 per box; these are reference-image content, not a live policy feed. The shared view is used on Home and Ask Mianbao. Apply and order buttons enter the existing enrollment / application / progress flow; the pharmacy shortcut opens the same Jinqiao map. Pending applications remain subject to existing duplicate-submission checks.
+- Later tucks Mianbao into the right edge without moving any home content. Tapping the peek reveals guidance, with a 30-second auto-tuck timer; explicit recording actions still open their existing controls. Tucked state persists. CSS warms the GIF colors to match the orange theme; only the lower-right Mianbao remains animated.
+- Ask Mianbao's top-right plus starts a new session, keeps earlier sessions, and preserves the selected empty session after reload. Existing pending-reply / saving checks and DeepSeek integration remain intact.
+
+Asset: `assets/patient-benefits-hero-v1.png`, generated with the built-in image_gen tool using the uploaded benefit-page banner as style reference. Full prompt and tool details: `assets/patient-benefits-hero-v1.prompt.txt`. Source illustration is a static asset; the heading is HTML text.
+
+Replay authoring uses browser Canvas / MediaRecorder. Duration metadata was repaired during authoring with the [MIT-licensed fix-webm-duration project](https://github.com/yusitnikov/fix-webm-duration); this is not a runtime dependency. Replays load via object URLs to support seeking on local servers without HTTP Range support. Generated road geometry is in `assets/jinqiao-pharmacy-map.svg`; source records and ODbL attribution are in `pharmacy-data.js`.
+
+Validated at 320px and 390px: date picker and save/reopen, tuck/reveal and 30-second timeout with unchanged home geometry, fixed map center and pharmacy distance ordering, map selection/reset, reservation/cancel/calendar export, actual video decode/play/seek, fixed benefit CTA, application/back navigation, plus-button history preservation, and no horizontal page overflow or local asset/script errors. Aliyun DeepSeek health remains configured and healthy. Chinese projects are unchanged.
+
+## Local thumbnail / floating preview refinement — 1 December 2026
+
+- The tucked home companion has a transparent background, no border and no panel shadow; its existing wave, expand and auto-tuck actions remain unchanged.
+- All six Knowledge articles now have static thumbnails drawn from existing Mianbao / program artwork, with responsive image frames and lazy loading. Category filtering and article detail navigation are preserved.
+- Checked at 320px and 390px: all six image assets decode, no horizontal overflow, no script errors, and the tucked button computes to transparent background / zero border / no shadow. This is included in the 1 December 2026 GitHub Pages release.
+
+## Published feedback release — 1 December 2026
+
+English preview: https://lieberhuang.github.io/narcolepsy-home-en/?v=patient-updates-20261201
+
+Includes all current English updates: the date control, Jinqiao pharmacy map, Patient Education reservations and replay previews, reference-based Patient Benefits, transparent tucked Mianbao with 30-second auto-tuck, Knowledge article thumbnails, and the new-conversation plus button. The live Aliyun DeepSeek connection remains configured.

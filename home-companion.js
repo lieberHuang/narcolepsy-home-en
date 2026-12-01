@@ -1,6 +1,12 @@
 /* Homepage companion: archive -> medication -> daily voice record. */
 let homeCompanionVisit={wasHome:false,day:'',stage:'idle',afterArchive:false,voiceStampAttempted:false};
 let homeMedicationDraft=null;
+let homeCompanionTuckTimer=null,homeCompanionManualOpen=false,homeCompanionDeferredStage='';
+function homeCompanionIsTucked(){return homeGuideData().mascotTucked===true}
+function tuckHomeCompanion(){clearTimeout(homeCompanionTuckTimer);homeCompanionTuckTimer=null;if(route.name!=='home')return;if(!homeGuideWrite({mascotTucked:true},'Please try closing Mianbao again.'))return;homeCompanionManualOpen=false;refreshHomeCompanion()}
+function armHomeCompanionTuck(){clearTimeout(homeCompanionTuckTimer);homeCompanionTuckTimer=null;if(route.name!=='home'||homeCompanionIsTucked()||!homeCompanionManualOpen)return;homeCompanionTuckTimer=setTimeout(()=>{if(sheet||homeVoiceCapture){armHomeCompanionTuck();return}tuckHomeCompanion()},30000)}
+function revealHomeCompanion(){if(!homeGuideWrite({mascotTucked:false},'Please try opening Mianbao again.'))return;homeCompanionManualOpen=true;if(homeCompanionVisit.stage==='idle'&&homeCompanionDeferredStage)homeCompanionVisit.stage=homeCompanionDeferredStage;refreshHomeCompanion();armHomeCompanionTuck()}
+
 const homeCompanionDay=()=>journeyBusinessDate(new Date().toISOString());
 function homeGuideData(){const value=state.homeGuide&&typeof state.homeGuide==='object'?state.homeGuide:{};return {...value,medicationResponses:Array.isArray(value.medicationResponses)?value.medicationResponses:[]}}
 function homeGuideWrite(patch,error='Not saved yet. Please retry.'){
@@ -22,7 +28,7 @@ function homeGuideHasVoiceToday(){
  });
 }
 function homeCompanionBeforeRender(){
- if(route.name!=='home'||state.authStatus!=='active'||assistantJourneyEmbed||assistantMedicationEmbed){closeHomeVoiceOverlay();delete homeCompanionVisit.voiceSuccess;homeCompanionVisit.wasHome=false;return}
+ if(route.name!=='home'||state.authStatus!=='active'||assistantJourneyEmbed||assistantMedicationEmbed){clearTimeout(homeCompanionTuckTimer);homeCompanionTuckTimer=null;closeHomeVoiceOverlay();delete homeCompanionVisit.voiceSuccess;homeCompanionVisit.wasHome=false;return}
  const day=homeCompanionDay();
  if(!homeCompanionVisit.wasHome||homeCompanionVisit.day!==day){
   const afterArchive=homeCompanionVisit.afterArchive;
@@ -40,6 +46,7 @@ function homeCompanionBubbleMarkup(){
  if(stage==='archive')return `<section class="home-companion-bubble" data-home-guide-stage="archive" aria-label="Mianbao profile guidance"><p>Shall we get to know each other first?<br>Tell me your diagnosis date and current medications. I will keep them organized.</p><div class="home-companion-actions"><button class="home-companion-primary" data-action="beginPatientArchive">Create profile</button><button class="home-companion-secondary" data-action="homeGuideLater">Later</button></div></section>`;
  if(stage==='medication')return `<section class="home-companion-bubble" data-home-guide-stage="medication" aria-label="Mianbao medication prompt"><p>Have you been taking any medication recently?<br>Tell Mianbao what you actually took, so you can review it later.</p><div class="home-companion-actions"><button class="home-companion-primary" data-action="homeGuideMedication">Record medication</button><button class="home-companion-secondary" data-action="homeGuideLater">Later</button></div></section>`;
  if(stage==='voice')return `<section class="home-companion-bubble" data-home-guide-stage="voice" aria-label="Mianbao daily voice prompt."><p>How are you feeling today?<br>Would you like to tell Mianbao in a voice note? I will help turn it into a symptom record.</p><div class="home-companion-actions"><button class="home-companion-primary" data-action="homeGuideVoice">Voice entry</button><button class="home-companion-secondary" data-action="homeGuideLater">Later</button></div></section>`;
+ if(homeCompanionManualOpen)return `<section class="home-companion-bubble" aria-label="Mianbao record guidance"><p>I am here whenever you need me.<br>Would you like to record how you feel or add a medication entry?</p><div class="home-companion-actions"><button class="home-companion-primary" data-action="homeGuideVoice">Voice entry</button><button class="home-companion-secondary" data-action="homeGuideMedication">Medication</button><button class="home-companion-secondary" data-action="homeGuideLater">Later</button></div></section>`;
  return '';
 }
 function renderHomeCompanionLayer(){
@@ -47,9 +54,11 @@ function renderHomeCompanionLayer(){
  const visible=route.name==='home'&&state.authStatus==='active'&&!assistantJourneyEmbed&&!assistantMedicationEmbed;
  if(!visible){if(layer){layer.hidden=true;layer.innerHTML=''}return}
  if(!layer){layer=document.createElement('div');layer.id='home-companion-layer';layer.className='home-companion-floating-layer';layer.setAttribute('aria-label','Mianbao floating record assistant.');document.querySelector('.device').append(layer)}
- const content=`<div class="home-companion-floating-prompt" aria-live="polite">${homeCompanionBubbleMarkup()}</div><button class="home-floating-mascot" type="button" data-action="homeCompanionTap" aria-label="${hasPatientArchive()?'Tap floating Mianbao to record a voice note.':'Tap floating Mianbao to create a profile.'}"><img src="assets/mianbao-floating-wave-v3.gif" alt="Mianbao waving and blinking."><span>Tap to record</span></button>`;
+ const tucked=homeCompanionIsTucked();layer.classList.toggle('is-tucked',tucked);
+ const content=`<div class="home-companion-floating-prompt" aria-live="polite">${homeCompanionBubbleMarkup()}</div><button class="home-floating-mascot" type="button" data-action="homeCompanionTap" aria-expanded="${!tucked}" aria-label="${tucked?'Open Mianbao guidance':hasPatientArchive()?'Tap Mianbao to record a voice note':'Tap Mianbao to create a profile'}"><img src="assets/mianbao-floating-wave-v3.gif" alt="Mianbao waving and blinking."><span>${tucked?'Open Mianbao':'Mianbao is here'}</span></button>`;
  if(layer.innerHTML!==content)layer.innerHTML=content;
  layer.hidden=false;
+ if(homeCompanionManualOpen&&!tucked&&!homeCompanionTuckTimer)armHomeCompanionTuck();
 }
 function refreshHomeCompanion(){
  if(route.name!=='home')return;
@@ -92,11 +101,12 @@ function handleHomeCompanionAction(name){
  if(name==='homeGuideMedication'){homeMedicationDraft=homeMedicationInitialDraft();openSheet('homeMedication');return true}
  if(name==='homeGuideVoice'){openHomeGuidedVoice();return true}
  if(name==='homeCompanionTap'){
+  if(homeCompanionIsTucked()){revealHomeCompanion();return true}
   if(!hasPatientArchive()){homeCompanionVisit.stage='archive';refreshHomeCompanion()}else openHomeGuidedVoice();return true;
  }
  if(homeCompanionVisit.stage==='archive'&&!homeGuideWrite({},'Action not saved. Please retry.'))return true;
  if(homeCompanionVisit.stage==='voice'&&!homeGuideWrite({voiceAskedDay:homeCompanionDay()},'Action not saved. Please retry.'))return true;
- homeCompanionVisit.stage='idle';refreshHomeCompanion();return true;
+ homeCompanionDeferredStage=homeCompanionVisit.stage;homeCompanionVisit.stage='idle';tuckHomeCompanion();return true;
 }
 document.addEventListener('change',event=>{
  if(event.target.name!=='using'||!event.target.closest('[data-form="homeMedication"]'))return;
@@ -116,3 +126,7 @@ window.addEventListener('focus',()=>{
  if(typeof route==='undefined'||route.name!=='home'||homeCompanionVisit.day===homeCompanionDay())return;
  homeCompanionBeforeRender();refreshHomeCompanion();
 });
+
+// A revealed prompt retracts 30 seconds after the latest interaction.
+document.addEventListener('pointerdown',event=>{if(!event.target.closest('#home-companion-layer')||event.target.closest('[data-action="homeGuideLater"]'))return;if(homeCompanionManualOpen)armHomeCompanionTuck()});
+window.addEventListener('pagehide',()=>clearTimeout(homeCompanionTuckTimer));
