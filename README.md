@@ -45,17 +45,11 @@ The three home carousel slides now use `assets/mianbao-banner-notebook-v2.png`, 
 
 Checked at 320px and 390px: all three images load with transparency, carousel controls work, and each CTA opens its original destination. Transparent control-container space no longer blocks the CTA when its English copy wraps. Included in the 1 December 2026 GitHub Pages release.
 
-## Local uploaded-GIF update — 1 December 2026
+## Mascot illustrations — 1 December 2026
 
-The home welcome illustration, carousel, mood thumbnails, floating guide and inline voice overlay now use the supplied `11.gif`, stored as `assets/mianbao-home-user-11.gif`. Ask Mianbao welcome, header/chat avatars and companion cards use the supplied `22.gif`, stored as `assets/mianbao-assistant-user-22.gif`; native record sheets opened inside the assistant use the same assistant asset. Other top-level pages retain their existing illustrations. The home carousel notebook illustration from the previous update is retained as an unused source asset.
+Only the lower-right home companion uses the enlarged, transparent `assets/mianbao-floating-wave-v3.gif` animation. Home and Ask Mianbao illustrations, mood faces, chat avatars and record dialogs use their original static assets. The home carousel retains the regenerated static notebook illustration. Uploaded 11.gif and 22.gif are no longer displayed.
 
-Both GIFs are exact byte-for-byte copies: 640 by 640 pixels, 51 frames / 5.1 seconds and 101 frames / 10.1 seconds respectively, both looping. No frames were removed or re-encoded. Rounded display frames and face crops for small avatars are CSS only. Checked the 320px and 390px home and assistant views, mood saving, carousel navigation, voice overlay and embedded record repaint without page errors. Included in the 1 December 2026 GitHub Pages release.
-
-## Local floating animation update — 1 December 2026
-
-The lower-right home companion now uses the newly generated `assets/mianbao-floating-wave-v3.gif`: a transparent, no-hat Mianbao with red scarf, waving and blinking. Six keyframes were generated with the built-in image tool from the uploaded character reference and assembled into an 11-frame, 2.86-second looping GIF at 256 by 256 pixels. The prompt, sprite source and poster are stored alongside the GIF. Only the floating button uses this new asset; the other home images still use 11.gif, and Ask Mianbao still uses 22.gif.
-
-The floating image is 104px on standard mobile/desktop preview and 94px on narrow screens, up from 78px and 70px (about one-third larger). The lower-right anchoring, page layout and recording action remain the same; the speech-bubble pointer is aligned to the larger figure. Verified at 320px and 390px: animation loads, no horizontal overflow or script errors, tapping still opens the home voice overlay without navigation. Included in the 1 December 2026 GitHub Pages release.
+The floating animation remains 104px (94px on narrow screens), with the same recording action. DeepSeek chat and all existing workflows remain connected.
 
 ## Aliyun DeepSeek chat — 1 December 2026
 
@@ -69,6 +63,6 @@ The backend project and deployment files are in the sibling `mianbao-deepseek-ba
 
 ## Published release — 1 December 2026
 
-English preview: https://lieberhuang.github.io/narcolepsy-home-en/?v=deepseek-gif-20261201
+English preview: https://lieberhuang.github.io/narcolepsy-home-en/?v=static-mascots-20261201
 
-This release includes the uploaded home/assistant GIFs, the enlarged regenerated floating animation and the live Aliyun DeepSeek chat connection, with multi-turn context, AI labeling, timeout and retry. The independent English interface has no requirement or feedback sidebars. The backend model credential remains on Aliyun.
+This release includes static home/assistant illustrations, only the enlarged lower-right home animation, and the live Aliyun DeepSeek chat connection, with multi-turn context, AI labeling, timeout and retry. The independent English interface has no requirement or feedback sidebars. The backend model credential remains on Aliyun.

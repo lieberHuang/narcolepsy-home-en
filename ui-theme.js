@@ -17,7 +17,7 @@ function uiCapsule(){return '<span class="wechat-capsule" aria-hidden="true"><i>
 function uiAppBar(title){return `<header class="visual-appbar"><button class="back" data-action="back" aria-label="Back">${uiIcon('back')}</button>${title?`<h1>${esc(title)}</h1>`:''}${uiCapsule()}</header>`}
 function uiServiceIcon(index){return `<span class="reference-service-icon reference-service-icon--${index}" aria-hidden="true"></span>`}
 function uiQuick(title,dest,index,badge=''){return `<button class="quick" data-go="${dest}">${uiServiceIcon(index)}${badge?`<span class="quick-badge">${esc(badge)}</span>`:''}<span>${title}</span></button>`}
-function uiMoodFace(index){return `<span class="mood-face mood-face--${index} mood-face--uploaded" aria-hidden="true"><img src="assets/mianbao-home-user-11.gif" alt=""></span>`}
+function uiMoodFace(index){return `<span class="mood-face mood-face--${index}" aria-hidden="true"></span>`}
 function uiLoginConsentMarkup(){return `<div class="reference-consents"><label><input id="visualConsentTerms" type="checkbox" ${visualLoginConsents.terms?'checked':''}><span>I have read and agree to <button type="button" data-action="readTerms">《Terms of Service</button> and <button type="button" data-action="readPrivacy">《Privacy Policy</button> and the relevant personal data processing rules</span></label><label><input id="visualConsentInformation" type="checkbox" ${visualLoginConsents.information?'checked':''}><span>I consent to the sharing of necessary personal information with partners under the relevant agreements and to personalized notifications</span></label></div>`}
 function visualLoginAllowed(){if(visualLoginConsents.terms&&visualLoginConsents.information)return true;toast('Please read and select both consent checkboxes first.');return false}
 function applyVisualSheetTheme(){document.querySelectorAll('#sheet-root img[src="assets/mianbao-lamb.webp"]').forEach(image=>{image.src='assets/mianbao-hero-red.png'})}
@@ -30,7 +30,6 @@ function applyVisualTheme(){
  app.querySelectorAll('img[src="assets/mianbao-lamb.webp"]').forEach(image=>{image.src='assets/mianbao-hero-red.png'});
  applyVisualSheetTheme();
  app.querySelectorAll('img[src="assets/mianbao-doctor.webp"]').forEach(image=>{image.src='assets/mianbao-guide-floating-red.png'});
- if(assistantJourneyEmbed||assistantMedicationEmbed){app.querySelectorAll('img[src="assets/mianbao-guide-floating-red.png"],img[src="assets/mianbao-hero-red.png"]').forEach(image=>image.src='assets/mianbao-assistant-user-22.gif')}
  const profileSetting=app.querySelector('.page--mine .rowicon');if(profileSetting)profileSetting.innerHTML=uiIcon('settings');
 }
 document.addEventListener('change',event=>{
