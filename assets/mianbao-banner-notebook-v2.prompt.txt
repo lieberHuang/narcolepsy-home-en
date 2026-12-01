@@ -1,0 +1,13 @@
+Tool: built-in image_gen (transparent output).
+Asset: mianbao-banner-notebook-v2.png
+References: mianbao-hero-red.png and mianbao-guide-floating-red.png.
+Scope: the three homepage carousel illustrations in the English copy.
+
+Use case: identity-preserve.
+Asset type: production illustration cutout for the right-hand side of a small mobile homepage carousel banner.
+Input image 1 is the current Mianbao character identity and rendering-style reference. Input image 2 is an additional face, cap, scarf and plush-material identity reference. Regenerate a fresh banner illustration of EXACTLY this same white baby lamb mascot, not a different sheep.
+Preserve the very large glossy dark-brown eyes with delicate lashes, cream face, curled ivory fleece, rosy cheeks, small coral-pink nose, brown soft hooves, bright red knitted drooping sleeping cap with the white zigzag embroidery and ivory pompom, matching red knitted scarf. Keep the same premium soft plush/toy-like 3D rendering, warm cream/red palette and gentle studio lighting.
+New pose: full-body seated lamb, body angled slightly toward the viewer's left, gently hugging a small closed warm-cream health notebook against its tummy with one hoof; the other hoof raised in a small welcoming wave toward the text on the left. Both feet visible. Warm, calm, friendly open-eyed smile. Keep the face large and instantly recognizable at small UI sizes.
+Composition: compact single character centered on a square canvas, entire cap, ears, hoof and feet within frame, the lamb occupies about 88% of image height with very little empty margin. The notebook is small and subordinate to the face.
+Background: genuinely transparent alpha. No room, no colored backdrop, no pedestal, no orbit rings, no sparkles, no surrounding props. Any contact shadow must be tiny and faint and only directly under the feet.
+No text, no letters, no logos, no watermark. Do not copy the wide halo or circular orbit from image 1. Do not change the hat to blue, do not add a doctor's coat, do not add additional characters. This must work cleanly as a small transparent image over a white banner, without a rectangular background or edge glow.

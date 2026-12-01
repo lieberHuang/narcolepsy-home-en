@@ -1,0 +1,19 @@
+Tool: built-in image_gen for the six animation keyframes; Sharp for grid cutting, alignment and GIF encoding.
+Reference: first frame of the user-supplied 11.gif; the original uploaded GIF was not modified.
+Final asset: mianbao-floating-wave-v3.gif, 256 by 256, 11 timed frames, 2.86 seconds, infinite loop, transparent background.
+Scope: only the home page lower-right floating Mianbao button.
+
+Use case: identity-preserve.
+Asset type: six-frame character animation sprite sheet for a looping GIF floating assistant in an existing patient-service UI.
+Reference image is the exact current Mianbao lamb identity. Preserve this character: NO HAT, creamy white curled wool, enormous glossy dark eyes, small peach-pink nose, pink inner ears, soft rosy cheeks, small dark-brown hooves, chubby short standing body, red woolly knitted scarf whose long tail hangs on the viewer's right. Premium soft plush 3D toy rendering with warm soft studio lighting. No clothing or accessories except the red scarf. No book.
+Produce ONE contact sheet containing EXACTLY SIX complete animation keyframes in a STRICT 3-column by 2-row equal square-cell grid. Landscape canvas approximately 1536x1024; each cell is the same size. Absolutely no borders, grid lines, numbering, letters, captions or watermark.
+Each cell has a genuinely transparent background, not a gray/white rectangle or a checkerboard pattern. Only the lamb should be opaque. No floor plane, scenery, circle, platform, ring or cast shadow. All six figures centered within their cells with generous separation and 10% transparent margins. Full body and both feet visible in every cell.
+Critical animation continuity: exactly the same head size, eye shape, fleece, scarf, body height, camera, lighting, torso pose and foot locations in all six cells. Same front-facing view and smiling expression. Both feet stay planted on a shared baseline at 90% of cell height. The wool top stays at 10% of cell height. DO NOT vary scale, proportions, camera angle or framing between cells. Change ONLY the lamb's right arm (the arm on the viewer's LEFT), with a tiny natural head inclination. Keep the other hoof resting near its tummy.
+Frames are read left-to-right, then second row left-to-right:
+1. relaxed arm near tummy, both eyes open.
+2. the waving arm gently lifted halfway, elbow bent, hoof near shoulder.
+3. raised friendly greeting, hoof beside the left ear, both eyes open.
+4. same raised arm, hoof tilts a little outward in a small wave.
+5. same raised arm, hoof tilts gently inward, soft natural blink (eyes softly closed).
+6. raised arm returns halfway down toward the shoulder, both eyes open.
+This will be cut into six cells and encoded as a real GIF, so alignment and identity consistency across frames are more important than decorative variety. The final floating mascot must look friendly, calm and welcoming at 100px, and recognizably match the supplied no-hat white lamb.

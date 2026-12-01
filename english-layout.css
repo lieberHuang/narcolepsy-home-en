@@ -18,3 +18,31 @@ html{font-family:Arial,"Helvetica Neue",sans-serif}body{font-family:Arial,"Helve
 .device :is(button,label,h1,h2,h3,h4,p,strong,small,span){word-break:normal}.english-file-picker button{white-space:normal}
 
 .english-select-wrap{position:relative;display:block;width:100%;max-width:100%;background:#f7f7f7;border-radius:8px}.english-select-wrap>select{position:absolute!important;inset:0;width:100%!important;height:100%!important;opacity:0;cursor:pointer;z-index:1;padding:0!important;margin:0!important}.english-select-label{display:block;padding:13px 34px 13px 14px;min-height:46px;line-height:1.45;font-size:14px;white-space:normal;word-break:normal;overflow-wrap:break-word;color:#46413d}.english-select-wrap:after{content:'';position:absolute;right:14px;top:20px;width:7px;height:7px;border-right:1.5px solid #9b806e;border-bottom:1.5px solid #9b806e;transform:rotate(45deg);pointer-events:none}.english-select-wrap:focus-within{outline:2px solid #ffb39c;outline-offset:1px}#device .english-select-wrap{background:#fffaf5;border:1px solid #efd8c4}#device .english-select-label{font-size:13px;color:#936e4c}
+
+/* Regenerated carousel mascot; preserves all carousel copy and navigation. */
+.home-banner__slide>img{width:90px;height:118px;right:7px;bottom:18px;object-fit:contain;object-position:center bottom}
+/* Empty carousel-control space must not block a wrapped CTA below it. */
+.home-banner__controls{pointer-events:none}.home-banner__controls button{pointer-events:auto}
+/* User-supplied animated Mianbao assets are displayed without changing GIF frames. */
+img[src$="mianbao-home-user-11.gif"],img[src$="mianbao-assistant-user-22.gif"]{object-fit:contain;border-radius:50%;filter:none}
+.home-floating-mascot img[src$="mianbao-home-user-11.gif"]{filter:none}
+#device .companion-mascot img[src$="mianbao-assistant-user-22.gif"],#device .mianbao-result>img[src$="mianbao-assistant-user-22.gif"],#device .care-empty>img[src$="mianbao-assistant-user-22.gif"]{object-fit:contain;border-radius:50%;transform:none;filter:none}
+#device .app-logo,#device .bot-dot{overflow:hidden;border-radius:50%;flex-shrink:0}
+#device .app-logo>img[src$="mianbao-assistant-user-22.gif"],#device .bot-dot>img[src$="mianbao-assistant-user-22.gif"]{width:100%;height:100%;object-fit:cover;transform:scale(1.7);transform-origin:50% 28%;border-radius:0;filter:none}
+/* Square GIF frames retain a clean circular edge without letterbox corners. */
+.home-banner__slide>img[src$="mianbao-home-user-11.gif"]{width:90px;height:90px;object-fit:cover}
+.home-floating-mascot img[src$="mianbao-home-user-11.gif"]{height:78px;width:78px;object-fit:cover}
+.home-voice-mascot[src$="mianbao-home-user-11.gif"]{height:104px;width:104px;object-fit:cover}
+.mood-face--uploaded{background-image:none;overflow:hidden;border-radius:50%}
+.mood-face--uploaded>img{display:block;width:100%;height:100%;object-fit:cover;border-radius:0;transform:scale(1.7);transform-origin:50% 28%}
+#device .companion-mascot img[src$="mianbao-assistant-user-22.gif"]{width:92px;max-width:100%;height:auto;aspect-ratio:1;object-fit:cover}
+#device .mianbao-result>img[src$="mianbao-assistant-user-22.gif"]{height:58px;width:58px}
+#device .care-empty>img[src$="mianbao-assistant-user-22.gif"]{height:100px;width:100px}
+@media(max-width:360px){.home-floating-mascot img[src$="mianbao-home-user-11.gif"]{height:70px;width:70px}}
+@media(max-height:700px){.home-voice-mascot[src$="mianbao-home-user-11.gif"]{height:82px;width:82px}}
+/* Regenerated, transparent waving GIF for the floating home assistant only. */
+.home-floating-mascot{width:104px;height:127px}
+.home-floating-mascot img[src$="mianbao-floating-wave-v3.gif"]{width:104px;height:104px;object-fit:contain;border-radius:0;filter:drop-shadow(0 3px 4px #5b37201a)}
+.home-floating-mascot>span{font-size:9px}
+.home-companion-bubble::after{right:42px}
+@media(max-width:360px){.home-floating-mascot{width:94px;height:117px}.home-floating-mascot img[src$="mianbao-floating-wave-v3.gif"]{width:94px;height:94px}.home-companion-bubble::after{right:37px}}

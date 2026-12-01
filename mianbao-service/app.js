@@ -1,4 +1,4 @@
-/* Buildless interactive prototype. All patient and business data are fictional. */
+/* Buildless patient-service prototype. Free chat can use the configured live AI backend. */
 (() => {
   'use strict';
   const DISEASE = 'NT1Narcolepsy';
@@ -45,9 +45,12 @@
   let state = initialState();
   try {const saved=JSON.parse(localStorage.getItem(STORAGE_KEY));if(saved && Array.isArray(saved.orders) && Array.isArray(saved.sessions)) state={...state,...saved};} catch {}
   for(const session of state.sessions)for(const message of session.messages||[])if(message.kind==='demoMediaIntent'&&message.status==='saving')message.status='pending';
-  // A rolling twelve-month window; no actual patient records are stored.
+  // Show a rolling twelve-month conversation history from this browser.
   const cutoff=now();cutoff.setMonth(cutoff.getMonth()-12);
   state.sessions=state.sessions.filter(s=>new Date(s.updated)>=cutoff);
+  let aiController=null,aiRevision=0;
+  function cancelAiReply(){aiRevision++;aiController?.abort();aiController=null;}
+  for(const session of state.sessions)for(const message of [...session.messages])if(message.role==='user'&&message.aiStatus==='pending'){message.aiStatus='failed';if(!session.messages.some(m=>m.aiReplyTo===message.aiTurnId))session.messages.push({role:'bot',aiError:true,aiReplyTo:message.aiTurnId,parts:[{text:'This reply was interrupted. You can retry.'}]});}
   let care;
   let view='home', activeSession=null, historyLimit=3, modalKind='', selectedOrderId=null, toastTimer, typing=false, replyTimer=null, pendingDraft=null, selectedPharmacy='p1', currentCity='Shanghai', pharmacyQuery='', mobilePanelOverlay=null, lastFocus=null;
   const patientEnrolled=()=>['noApplication','orderRejected','orderReview','approved'].includes(state.enrollment);
@@ -110,7 +113,7 @@
   function findMediaPrompt(id){for(const s of state.sessions){const m=s.messages.find(m=>m.id===id&&m.kind==='demoMediaIntent');if(m)return {s,m}}return {};}
   function imageIntentMarkup(m){
     const busy=assistantMediaBusy||m.status==='saving';
-    return `<div class="message"><span class="bot-dot"><img src="assets/mianbao-guide-red.png" alt="Mianbao"></span><div class="bubble assistant-intent-card assistant-image-choice-card"><p class="assistant-image-question">I received your image. What would you like me to help with?</p>${m.error?`<p class="assistant-intent-error" role="alert">${esc(m.error)}</p>`:''}${m.imageRecorded?`<p class="assistant-intent-result">Image saved to your symptom records.</p><button class="secondary-button" type="button" data-native-journey="${esc(m.imageRecordId)}">View this entry</button>`:''}${busy?'<p class="assistant-image-progress" role="status">Mianbao is organizing and saving your image. Please wait...</p>':''}<div class="assistant-image-choices"><button type="button" class="primary-button" data-chat-image-choice="record-and-benefit" data-chat-media-id="${esc(m.id)}" ${busy?'disabled':''}>Save to records and start a new benefit application</button><button type="button" class="secondary-button" data-chat-image-choice="record-only" data-chat-media-id="${esc(m.id)}" ${busy||m.imageRecorded?'disabled':''}>Save to records only</button><button type="button" class="secondary-button" data-chat-image-choice="claim-only" data-chat-media-id="${esc(m.id)}" ${busy?'disabled':''}>Apply for a claim only</button></div>${m.imageApplicationStatus==='opened'?`<small class="assistant-intent-note">Opened${m.imageApplicationKind==='claim'?'Claim':'Patient Benefits'} application page. Check the documents before submitting.</small>`:''}</div></div>`;
+    return `<div class="message"><span class="bot-dot"><img src="../assets/mianbao-assistant-user-22.gif" alt="Mianbao"></span><div class="bubble assistant-intent-card assistant-image-choice-card"><p class="assistant-image-question">I received your image. What would you like me to help with?</p>${m.error?`<p class="assistant-intent-error" role="alert">${esc(m.error)}</p>`:''}${m.imageRecorded?`<p class="assistant-intent-result">Image saved to your symptom records.</p><button class="secondary-button" type="button" data-native-journey="${esc(m.imageRecordId)}">View this entry</button>`:''}${busy?'<p class="assistant-image-progress" role="status">Mianbao is organizing and saving your image. Please wait...</p>':''}<div class="assistant-image-choices"><button type="button" class="primary-button" data-chat-image-choice="record-and-benefit" data-chat-media-id="${esc(m.id)}" ${busy?'disabled':''}>Save to records and start a new benefit application</button><button type="button" class="secondary-button" data-chat-image-choice="record-only" data-chat-media-id="${esc(m.id)}" ${busy||m.imageRecorded?'disabled':''}>Save to records only</button><button type="button" class="secondary-button" data-chat-image-choice="claim-only" data-chat-media-id="${esc(m.id)}" ${busy?'disabled':''}>Apply for a claim only</button></div>${m.imageApplicationStatus==='opened'?`<small class="assistant-intent-note">Opened${m.imageApplicationKind==='claim'?'Claim':'Patient Benefits'} application page. Check the documents before submitting.</small>`:''}</div></div>`;
   }
   async function demoImageJpeg(source){
     return await new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>{try{const canvas=document.createElement('canvas');canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;canvas.getContext('2d').drawImage(image,0,0);resolve(canvas.toDataURL('image/jpeg',.82))}catch{reject(new Error('Could not extract image details. Please retry.'))}};image.onerror=()=>reject(new Error('Could not read the image. Please send again.'));image.src=source});
@@ -148,11 +151,11 @@
   function mediaMessageMarkup(m){
     if(m.kind==='demoChatImage')return `<div class="message user"><div class="bubble assistant-image-bubble"><img src="${esc(m.src)}" alt="Sample prescription image sent."><small>Image sent</small></div></div>`;
     if(m.kind==='demoChatVoice')return `<div class="message user"><div class="bubble assistant-voice-bubble"><button type="button" data-chat-voice-play="${esc(m.id)}" aria-label="Play sample voice note"><span class="assistant-audio-waves" aria-hidden="true">▂ ▅ ▇ ▅ ▂</span><strong>8″</strong></button><p>Voice transcript：${esc(m.text)}</p></div></div>`;
-    if(m.kind==='nativeJourneySaved')return `<div class="message"><span class="bot-dot"><img src="assets/mianbao-guide-red.png" alt="Mianbao"></span><div class="bubble assistant-intent-card"><strong>Entry saved</strong><p>${esc(m.description||'This entry has been saved. You can view and edit it later.')}</p><button type="button" class="secondary-button" data-native-journey="${esc(m.recordId)}">View this entry</button></div></div>`;
+    if(m.kind==='nativeJourneySaved')return `<div class="message"><span class="bot-dot"><img src="../assets/mianbao-assistant-user-22.gif" alt="Mianbao"></span><div class="bubble assistant-intent-card"><strong>Entry saved</strong><p>${esc(m.description||'This entry has been saved. You can view and edit it later.')}</p><button type="button" class="secondary-button" data-native-journey="${esc(m.recordId)}">View this entry</button></div></div>`;
     if(m.kind!=='demoMediaIntent')return null;
     if(m.intent==='payment')return imageIntentMarkup(m);
     const voice=m.intent==='journey',saved=m.status==='saved',declined=m.status==='declined',saving=m.status==='saving',opened=m.status==='opened';
-    return `<div class="message"><span class="bot-dot"><img src="assets/mianbao-guide-red.png" alt="Mianbao"></span><div class="bubble assistant-intent-card"><div class="assistant-intent-heading"><span aria-hidden="true">${voice?'✎':'♧'}</span><strong>${'Add this voice note to your records?'}</strong></div><p>${'I received your voice note. Would you like me to add the time and details to your symptom records?'}</p>${m.error?`<p class="assistant-intent-error" role="alert">${esc(m.error)}</p>`:''}${saved?`<p class="assistant-intent-result">Added to symptom records</p><button type="button" class="secondary-button" data-native-journey="${esc(m.recordId)}">View symptom record</button>`:declined?'<p class="assistant-intent-result">Okay, we will leave it for now.</p>':`<div class="assistant-intent-actions"><button type="button" class="primary-button" data-chat-media-confirm="${esc(m.id)}" ${saving?'disabled':''}>${saving?'Saving...':voice?(m.nativeSaved?'Retry sync':'Yes, save to records'):(opened?'Continue application':'Yes, start application')}</button><button type="button" class="secondary-button" data-chat-media-decline="${esc(m.id)}" ${saving?'disabled':''}>Not needed now</button></div>${opened?'<small class="assistant-intent-note">Application page opened. Nothing has been submitted yet.</small>':''}`}</div></div>`;
+    return `<div class="message"><span class="bot-dot"><img src="../assets/mianbao-assistant-user-22.gif" alt="Mianbao"></span><div class="bubble assistant-intent-card"><div class="assistant-intent-heading"><span aria-hidden="true">${voice?'✎':'♧'}</span><strong>${'Add this voice note to your records?'}</strong></div><p>${'I received your voice note. Would you like me to add the time and details to your symptom records?'}</p>${m.error?`<p class="assistant-intent-error" role="alert">${esc(m.error)}</p>`:''}${saved?`<p class="assistant-intent-result">Added to symptom records</p><button type="button" class="secondary-button" data-native-journey="${esc(m.recordId)}">View symptom record</button>`:declined?'<p class="assistant-intent-result">Okay, we will leave it for now.</p>':`<div class="assistant-intent-actions"><button type="button" class="primary-button" data-chat-media-confirm="${esc(m.id)}" ${saving?'disabled':''}>${saving?'Saving...':voice?(m.nativeSaved?'Retry sync':'Yes, save to records'):(opened?'Continue application':'Yes, start application')}</button><button type="button" class="secondary-button" data-chat-media-decline="${esc(m.id)}" ${saving?'disabled':''}>Not needed now</button></div>${opened?'<small class="assistant-intent-note">Application page opened. Nothing has been submitted yet.</small>':''}`}</div></div>`;
   }
   function sendDemoChatMedia(kind){
     if(typing||assistantMediaBusy)return showToast('Wait for the current action to finish.');
@@ -217,15 +220,16 @@
   });
 
   function renderMessage(m){
+    if(m.aiError)return `<div class="message"><span class="bot-dot"><img src="../assets/mianbao-assistant-user-22.gif" alt="Mianbao"></span><div class="bubble assistant-reply-error"><p role="status">${esc(m.parts?.[0]?.text||'Mianbao could not reply. Please retry.')}</p><button type="button" class="inline-action" data-ai-retry="${esc(m.aiReplyTo)}">Retry reply</button></div></div>`;
     const media=mediaMessageMarkup(m);if(media!==null)return media;
     if(care&&m.kind)return care.message(m);
     if(m.role==='user')return `<div class="message user"><div class="bubble">${esc(m.text)}</div></div>`;
-    return `<div class="message"><span class="bot-dot"><img src="assets/mianbao-guide-red.png" alt="Mianbao"></span><div class="bubble">${(m.parts||[]).map(p=>`<p>${p.title?`<span class="bubble-title">${esc(p.title)}</span><br>`:''}${esc(p.text)}</p>`).join('')}${(m.actions||[]).filter(a=>a.action!=='ae').map(a=>`<button class="inline-action" data-action="${a.action}">${icon(a.icon||'card')}${esc(a.label)}</button>`).join('')}${m.suggestedQuestions?.length?questionSuggestionsMarkup(m.suggestedQuestions):''}</div></div>`;
+    return `<div class="message"><span class="bot-dot"><img src="../assets/mianbao-assistant-user-22.gif" alt="Mianbao"></span><div class="bubble ${m.provider==='deepseek'?'assistant-ai-response':''}">${m.provider==='deepseek'?'<small class="assistant-ai-label">AI-generated</small>':''}${(m.parts||[]).map(p=>`<p>${p.title?`<span class="bubble-title">${esc(p.title)}</span><br>`:''}${esc(p.text)}</p>`).join('')}${(m.actions||[]).filter(a=>a.action!=='ae').map(a=>`<button class="inline-action" data-action="${a.action}">${icon(a.icon||'card')}${esc(a.label)}</button>`).join('')}${m.suggestedQuestions?.length?questionSuggestionsMarkup(m.suggestedQuestions):''}</div></div>`;
   }
   function renderChat(){
     const startAtTop=openingView||view==='home';
     const session=state.sessions.find(s=>s.id===activeSession);
-    $('#appBody').innerHTML=`<div class="conversation" aria-live="polite">${homeMarkup()}${session?.messages.map(renderMessage).join('')||''}${care?care.flowMarkup(session):''}${typing?`<div class="message"><span class="bot-dot"><img src="assets/mianbao-guide-red.png" alt="Mianbao"></span><div class="bubble typing-dot">Mianbao is preparing a reply...</div></div>`:''}</div>`;
+    $('#appBody').innerHTML=`<div class="conversation" aria-live="polite">${homeMarkup()}${session?.messages.map(renderMessage).join('')||''}${care?care.flowMarkup(session):''}${typing?`<div class="message"><span class="bot-dot"><img src="../assets/mianbao-assistant-user-22.gif" alt="Mianbao"></span><div class="bubble typing-dot">Mianbao is preparing a reply...</div></div>`:''}</div>`;
     care?.updateComposer();
     requestAnimationFrame(()=>{care?.hydrate();$('#appBody').scrollTop=startAtTop?0:$('#appBody').scrollHeight;});
   }
@@ -287,11 +291,33 @@
   function questionSuggestionsMarkup(questions){
     return `<section class="assistant-followup" aria-label="You may want to ask"><h4>${icon('star')}You may want to ask</h4>${questions.slice(0,3).map(q=>`<button type="button" data-question="${esc(q)}"><span>${esc(q)}</span><span aria-hidden="true">›</span></button>`).join('')}</section>`;
   }
-  function sendQuestion(text){
-    text=text.trim();if(!text)return;if(care?.interceptText(text))return;if(typing){showToast('Processing your last question. Please wait.');return;}
-    closeModal();view='chat';const session=ensureSession();session.messages.push({role:'user',text});session.updated=now().toISOString();care?.clearComposer();typing=true;save();render();
-    replyTimer=setTimeout(()=>{const answer=faqAnswer(text);answer.suggestedQuestions=questionSuggestions(text);session.messages.push(answer);typing=false;save();if(view==='chat')renderChat();},550);
+  async function answerWithAi(session,user,replacing=null){
+    const revision=++aiRevision,controller=new AbortController();aiController=controller;typing=true;user.aiStatus='pending';save();renderChat();
+    try{
+      const result=await window.mianbaoAi.complete(session.messages.slice(0,session.messages.indexOf(user)+1),{signal:controller.signal});
+      if(revision!==aiRevision||!state.sessions.includes(session))return;
+      user.aiStatus='answered';const rules=faqAnswer(user.text);const answer={role:'bot',provider:'deepseek',model:result.model,requestId:result.requestId,aiReplyTo:user.aiTurnId,parts:[{text:result.text}],actions:rules.intent==='Unknown intent · Fixed response'?[]:(rules.actions||[]),suggestedQuestions:questionSuggestions(user.text)};
+      const index=replacing?session.messages.indexOf(replacing):-1;if(index>=0)session.messages[index]=answer;else session.messages.push(answer);session.updated=now().toISOString();save();
+    }catch(error){
+      if(revision!==aiRevision||!state.sessions.includes(session))return;
+      user.aiStatus='failed';const answer={role:'bot',aiError:true,aiReplyTo:user.aiTurnId,parts:[{text:error.message||'Mianbao could not reply. Please retry.'}]};const index=replacing?session.messages.indexOf(replacing):-1;if(index>=0)session.messages[index]=answer;else session.messages.push(answer);save();
+    }finally{if(revision===aiRevision){aiController=null;typing=false;if(view==='chat'&&activeSession===session.id)renderChat();}}
   }
+  function retryAiReply(id){
+    if(typing)return showToast('Wait for the current reply to finish.');
+    const session=state.sessions.find(s=>s.messages.some(m=>m.role==='user'&&m.aiTurnId===id));if(!session)return;
+    if(!window.mianbaoAi?.enabled)return showToast('Mianbao is not connected yet.');
+    const user=session.messages.find(m=>m.role==='user'&&m.aiTurnId===id),error=session.messages.find(m=>m.aiError&&m.aiReplyTo===id);activeSession=session.id;view='chat';answerWithAi(session,user,error);
+  }
+  function sendQuestion(text){
+    text=text.trim();if(!text)return;if(typing)return showToast('Processing your last question. Please wait.');if(care?.interceptText(text))return;
+    closeModal();view='chat';const session=ensureSession(),updated=session.updated,user={role:'user',text,aiTurnId:'turn-'+(crypto.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2))};session.messages.push(user);session.updated=now().toISOString();
+    if(!save()){session.messages.pop();session.updated=updated;return;}care?.clearComposer();render();
+    if(window.mianbaoAi?.enabled){answerWithAi(session,user);return;}
+    typing=true;renderChat();replyTimer=setTimeout(()=>{const answer=faqAnswer(text);answer.suggestedQuestions=questionSuggestions(text);answer.aiReplyTo=user.aiTurnId;answer.provider='demo';session.messages.push(answer);typing=false;save();if(view==='chat'&&activeSession===session.id)renderChat();},550);
+  }
+  document.addEventListener('click',event=>{const button=event.target.closest('[data-ai-retry]');if(button)retryAiReply(button.dataset.aiRetry);});
+  window.addEventListener('pagehide',()=>{cancelAiReply();clearTimeout(replyTimer);});
   let paymentPageActive=false,paymentPageStack=[],paymentPageFocus=null;
   function renderPaymentPage(title,body,footer='',kind='payment'){
     if(!paymentPageActive){
@@ -426,7 +452,7 @@
   }
   function refreshPharmacy(){const items=pharmacyItems();$('#mapCanvas').innerHTML=mapMarkup(items);$('#pharmacyList').innerHTML=pharmacyList(items);}
   function openCall(pharmacy=false){
-    if(!pharmacy)return openSheet('WeCom support',`<section class="assistant-wecom-card"><div class="assistant-wecom-heading"><img src="assets/mianbao-guide-red.png" alt="Mianbao"><div><h3>Add WeCom support</h3><p>Mianbao helps you put your questions into words.</p></div></div><div class="assistant-wecom-qr"><img src="assets/wecom-qr-placeholder.svg" alt="Sample WeCom support QR code"><span>Sample QR code</span></div><p class="assistant-wecom-hint">Add support for help with patient benefits and using the service.</p></section>`,'','customerService');
+    if(!pharmacy)return openSheet('WeCom support',`<section class="assistant-wecom-card"><div class="assistant-wecom-heading"><img src="../assets/mianbao-assistant-user-22.gif" alt="Mianbao"><div><h3>Add WeCom support</h3><p>Mianbao helps you put your questions into words.</p></div></div><div class="assistant-wecom-qr"><img src="assets/wecom-qr-placeholder.svg" alt="Sample WeCom support QR code"><span>Sample QR code</span></div><p class="assistant-wecom-hint">Add support for help with patient benefits and using the service.</p></section>`,'','customerService');
 openSheet(pharmacy?'Contact sample pharmacy':'Support',`<div class="call-content"><div class="call-circle">${icon('phone')}</div><h4>${pharmacy?'Pharmacy phone number is not configured.':'400Support phone number not configured.'}</h4><p>${pharmacy?'The full version will use pharmacy phone numbers maintained by the service.':'The full version will open your device’s phone dialer.'}<br>This sample does not make real calls.</p></div>`,`<button class="primary-button" data-action="simulateCall">Simulate opening the phone dialer.</button>`,'call');}
   function actions(name,el){
     const map={payment:()=>openPayment(),myService:openService,pharmacy:()=>care.openRecords(),orderPharmacy:()=>{showToast('See this application’s details for the pharmacy and contact information.');},records:()=>care.openRecords(),recordJourney:()=>openNativeJourney(),medications:()=>openNativeMedication(),newMedication:()=>openNativeMedication(),education:()=>care.showEducation(),call:()=>openCall(),pharmacyCall:()=>openCall(true),enroll:()=>paymentPageActive?openEnrollment():care.beginEnrollment(),apply:()=>{if(!paymentPageActive)return care.beginAid(false);const block=aidBlock(false);if(block)return showToast(block);openApplication(false)},reupload:()=>{if(!paymentPageActive)return care.beginAid(true);const block=aidBlock(true);if(block)return showToast(block);openApplication(true)},newChat:()=>{if(typing)return showToast('Wait for the current reply to finish.');care?.beforeNavigate();ensureSession(true);view='chat';save();render();$('#chatInput').focus();},loadMore:()=>{historyLimit+=3;care.openPanel('My services',serviceMarkup(),'','service');},sampleRx:()=>{pendingDraft.rx='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(documentSvg('diagnosis'));$('#rxUploadLabel').textContent='Sample diagnostic document is ready.';},sampleAll:()=>{pendingDraft.rx='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(documentSvg('prescription'));pendingDraft.invoice='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(documentSvg('invoice'));$('#rxUploadLabel').textContent='Sample prescription is ready.';if($('#invoiceUploadLabel'))$('#invoiceUploadLabel').textContent='Sample invoice is ready.';},done:()=>paymentPageActive?openPayment():care.collapsePanel(el.closest('[data-panel-id]')?.dataset.panelId),submittedOrder:openOrder,backToOrder:openOrder,simulateCall:()=>{showToast('Phone dialer simulated. No real call was made.');closeModal();},locate:()=>{currentCity='Shanghai';pharmacyQuery='';selectedPharmacy='p1';openPharmacy();showToast('Using the sample Shanghai location. Device location was not accessed.');}};
@@ -488,13 +514,13 @@ openSheet(pharmacy?'Contact sample pharmacy':'Support',`<div class="call-content
     const previous=JSON.parse(JSON.stringify(state));
     care.clearChats();state.sessions=[];
     if(!save()){state=previous;render();return false;}
-    assistantMediaRevision++;clearTimeout(replyTimer);replyTimer=null;typing=false;activeSession=null;view='home';historyLimit=3;$('#chatInput').value='';
+    assistantMediaRevision++;cancelAiReply();clearTimeout(replyTimer);replyTimer=null;typing=false;activeSession=null;view='home';historyLimit=3;$('#chatInput').value='';
     closePaymentPage();closeModal();if(mobilePanelOverlay)closeMobilePanel();render();$('#appBody').scrollTop=0;showToast('Chat history cleared.');return true;
   }
   window.clearMianbaoChatHistory=clearChatHistory;
   $('#clearChatButton')?.addEventListener('click',clearChatHistory);
   $('#resetButton')?.addEventListener('click',()=>{if(mobilePanelOverlay)closeMobilePanel();openSheet('Reset sample data',`<div class="call-content"><h4>Restore the initial sample scenario?</h4><p>Chats, applications, symptom entries, medication records and events created in this browser will be cleared.</p></div>`,`<div class="button-row"><button class="secondary-button" data-action="done">Keep data</button><button class="primary-button" id="confirmReset">Reset sample</button></div>`,'reset');});
-  document.addEventListener('click',async e=>{if(e.target.id==='confirmReset'){e.target.disabled=true;await care?.reset();clearTimeout(replyTimer);typing=false;state=initialState();activeSession=null;view='home';save();closeModal();if(mobilePanelOverlay)closeMobilePanel();render();showToast('Sample data reset.');}});
+  document.addEventListener('click',async e=>{if(e.target.id==='confirmReset'){e.target.disabled=true;await care?.reset();cancelAiReply();clearTimeout(replyTimer);typing=false;state=initialState();activeSession=null;view='home';save();closeModal();if(mobilePanelOverlay)closeMobilePanel();render();showToast('Sample data reset.');}});
   function closeMobilePanel(){if(!mobilePanelOverlay)return;$('.mobile-panel-close')?.remove();$('.desktop-layout').append($('#demoPanel'));mobilePanelOverlay.remove();mobilePanelOverlay=null;}
   $('#mobileDemoButton')?.addEventListener('click',()=>{closeModal();mobilePanelOverlay=document.createElement('div');mobilePanelOverlay.className='mobile-panel-overlay';const panel=$('#demoPanel');mobilePanelOverlay.append(panel);const close=document.createElement('button');close.className='mobile-panel-close';close.textContent='Close sample scenario';close.addEventListener('click',closeMobilePanel);panel.append(close);close.addEventListener('click',()=>close.remove());$('#device').append(mobilePanelOverlay);mobilePanelOverlay.addEventListener('click',e=>{if(e.target===mobilePanelOverlay){close.remove();closeMobilePanel();}});});
   document.addEventListener('keydown',e=>{

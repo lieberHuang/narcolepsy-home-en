@@ -3,3 +3,5 @@ html,body{background:#fff5ee;color:#49382b}.device{background:radial-gradient(el
 
 /* Match the reference's clear ink text and vivid primary orange. */
 .header-copy h2,.bubble,.feature strong,.article-item strong,.detail-row,.assistant-payment-header h2,.assistant-wecom-heading h3{color:#493428}.feature-icon,.inline-action{color:#ef7450}.primary-button,.send-button,.assistant-image-choices .primary-button{background:#ff5633;color:#fff}.conversation-action{color:#b76c45}.feature small,.article-item small,.article-item em,.assistant-wecom-hint{color:#a58f7d}.app-logo img,.bot-dot img,.assistant-wecom-heading img{object-fit:contain}.app-logo img{transform:scale(1.15)}
+
+.assistant-ai-response>p{white-space:pre-wrap;line-height:1.7}.assistant-ai-label{display:block;margin:0 0 7px;font-size:10px;color:#a58c79}.assistant-reply-error>p{line-height:1.6}.assistant-reply-error .inline-action{margin-top:8px}
