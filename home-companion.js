@@ -3,8 +3,12 @@ let homeCompanionVisit={wasHome:false,day:'',stage:'idle',afterArchive:false,voi
 let homeMedicationDraft=null;
 let homeCompanionTuckTimer=null,homeCompanionManualOpen=false,homeCompanionDeferredStage='';
 function homeCompanionIsTucked(){return homeGuideData().mascotTucked===true}
-function tuckHomeCompanion(){clearTimeout(homeCompanionTuckTimer);homeCompanionTuckTimer=null;if(route.name!=='home')return;if(!homeGuideWrite({mascotTucked:true},'Please try closing Mianbao again.'))return;homeCompanionManualOpen=false;refreshHomeCompanion()}
-function armHomeCompanionTuck(){clearTimeout(homeCompanionTuckTimer);homeCompanionTuckTimer=null;if(route.name!=='home'||homeCompanionIsTucked()||!homeCompanionManualOpen)return;homeCompanionTuckTimer=setTimeout(()=>{if(sheet||homeVoiceCapture){armHomeCompanionTuck();return}tuckHomeCompanion()},30000)}
+const HOME_COMPANION_IDLE_MS=5000;
+function clearHomeCompanionTuck(){clearTimeout(homeCompanionTuckTimer);homeCompanionTuckTimer=null}
+function homeCompanionCanAutoTuck(){return route.name==='home'&&state.authStatus==='active'&&!assistantJourneyEmbed&&!assistantMedicationEmbed&&!homeCompanionIsTucked()&&!document.hidden&&!sheet&&!homeVoiceCapture}
+function tuckHomeCompanion(){clearHomeCompanionTuck();if(route.name!=='home')return;if(!homeGuideWrite({mascotTucked:true},'Please try closing Mianbao again.'))return;homeCompanionManualOpen=false;refreshHomeCompanion()}
+function armHomeCompanionTuck(){clearHomeCompanionTuck();if(!homeCompanionCanAutoTuck())return;homeCompanionTuckTimer=setTimeout(()=>{homeCompanionTuckTimer=null;if(homeCompanionCanAutoTuck())tuckHomeCompanion()},HOME_COMPANION_IDLE_MS)}
+function syncHomeCompanionTuck(){if(!homeCompanionCanAutoTuck()){clearHomeCompanionTuck();return}if(!homeCompanionTuckTimer)armHomeCompanionTuck()}
 function revealHomeCompanion(){if(!homeGuideWrite({mascotTucked:false},'Please try opening Mianbao again.'))return;homeCompanionManualOpen=true;if(homeCompanionVisit.stage==='idle'&&homeCompanionDeferredStage)homeCompanionVisit.stage=homeCompanionDeferredStage;refreshHomeCompanion();armHomeCompanionTuck()}
 
 const homeCompanionDay=()=>journeyBusinessDate(new Date().toISOString());
@@ -28,7 +32,7 @@ function homeGuideHasVoiceToday(){
  });
 }
 function homeCompanionBeforeRender(){
- if(route.name!=='home'||state.authStatus!=='active'||assistantJourneyEmbed||assistantMedicationEmbed){clearTimeout(homeCompanionTuckTimer);homeCompanionTuckTimer=null;closeHomeVoiceOverlay();delete homeCompanionVisit.voiceSuccess;homeCompanionVisit.wasHome=false;return}
+ if(route.name!=='home'||state.authStatus!=='active'||assistantJourneyEmbed||assistantMedicationEmbed){clearHomeCompanionTuck();closeHomeVoiceOverlay();delete homeCompanionVisit.voiceSuccess;homeCompanionVisit.wasHome=false;return}
  const day=homeCompanionDay();
  if(!homeCompanionVisit.wasHome||homeCompanionVisit.day!==day){
   const afterArchive=homeCompanionVisit.afterArchive;
@@ -55,10 +59,10 @@ function renderHomeCompanionLayer(){
  if(!visible){if(layer){layer.hidden=true;layer.innerHTML=''}return}
  if(!layer){layer=document.createElement('div');layer.id='home-companion-layer';layer.className='home-companion-floating-layer';layer.setAttribute('aria-label','Mianbao floating record assistant.');document.querySelector('.device').append(layer)}
  const tucked=homeCompanionIsTucked();layer.classList.toggle('is-tucked',tucked);
- const content=`<div class="home-companion-floating-prompt" aria-live="polite">${homeCompanionBubbleMarkup()}</div><button class="home-floating-mascot" type="button" data-action="homeCompanionTap" aria-expanded="${!tucked}" aria-label="${tucked?'Open Mianbao guidance':hasPatientArchive()?'Tap Mianbao to record a voice note':'Tap Mianbao to create a profile'}"><img src="assets/mianbao-floating-wave-v3.gif" alt="Mianbao waving and blinking."><span>${tucked?'Open Mianbao':'Mianbao is here'}</span></button>`;
+ const content=`<div class="home-companion-floating-prompt" aria-live="polite">${homeCompanionBubbleMarkup()}</div><button class="home-floating-mascot" type="button" data-action="homeCompanionTap" aria-expanded="${!tucked}" aria-label="${tucked?'Open Mianbao guidance':hasPatientArchive()?'Tap Mianbao to record a voice note':'Tap Mianbao to create a profile'}"><picture class="home-mascot-art"><source media="(prefers-reduced-motion: reduce)" srcset="assets/mianbao-peek-wave-v1-poster.png"><img src="assets/mianbao-peek-wave-v1.gif" alt="${tucked?'Mianbao peeking out and waving hello.':'Mianbao waving and blinking.'}"></picture><span>${tucked?'Open Mianbao':'Mianbao is here'}</span></button>`;
  if(layer.innerHTML!==content)layer.innerHTML=content;
  layer.hidden=false;
- if(homeCompanionManualOpen&&!tucked&&!homeCompanionTuckTimer)armHomeCompanionTuck();
+ syncHomeCompanionTuck();
 }
 function refreshHomeCompanion(){
  if(route.name!=='home')return;
@@ -119,7 +123,8 @@ document.addEventListener('input',event=>{
  if(['drugName','at','note'].includes(event.target.name))homeMedicationDraft[event.target.name]=event.target.value;
 });
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden||typeof route==='undefined'||route.name!=='home'||state.authStatus!=='active')return;
+ if(document.hidden){clearHomeCompanionTuck();return}
+ if(typeof route==='undefined'||route.name!=='home'||state.authStatus!=='active')return;
  homeCompanionVisit.wasHome=false;homeCompanionBeforeRender();refreshHomeCompanion();
 });
 window.addEventListener('focus',()=>{
@@ -127,6 +132,7 @@ window.addEventListener('focus',()=>{
  homeCompanionBeforeRender();refreshHomeCompanion();
 });
 
-// A revealed prompt retracts 30 seconds after the latest interaction.
-document.addEventListener('pointerdown',event=>{if(!event.target.closest('#home-companion-layer')||event.target.closest('[data-action="homeGuideLater"]'))return;if(homeCompanionManualOpen)armHomeCompanionTuck()});
-window.addEventListener('pagehide',()=>clearTimeout(homeCompanionTuckTimer));
+// Every visible home companion retracts after 5 seconds of inactivity.
+document.addEventListener('pointerdown',event=>{if(!event.target.closest('#home-companion-layer')||event.target.closest('[data-action="homeGuideLater"]'))return;armHomeCompanionTuck()});
+document.addEventListener('keydown',event=>{if(event.target.closest('#home-companion-layer'))armHomeCompanionTuck()});
+window.addEventListener('pagehide',clearHomeCompanionTuck);

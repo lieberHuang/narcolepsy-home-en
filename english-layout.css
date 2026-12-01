@@ -23,16 +23,12 @@ html{font-family:Arial,"Helvetica Neue",sans-serif}body{font-family:Arial,"Helve
 .home-banner__slide>img{width:90px;height:118px;right:7px;bottom:18px;object-fit:contain;object-position:center bottom}
 /* Empty carousel-control space must not block a wrapped CTA below it. */
 .home-banner__controls{pointer-events:none}.home-banner__controls button{pointer-events:auto}
-/* Regenerated, transparent waving GIF for the floating home assistant only. */
-.home-floating-mascot{width:104px;height:127px}
-.home-floating-mascot img[src$="mianbao-floating-wave-v3.gif"]{width:104px;height:104px;object-fit:contain;border-radius:0;filter:sepia(.12) saturate(1.12) hue-rotate(12deg) drop-shadow(0 3px 4px #a650201a)}
-.home-floating-mascot>span{font-size:9px}
-.home-companion-bubble::after{right:42px}
-@media(max-width:360px){.home-floating-mascot{width:94px;height:117px}.home-floating-mascot img[src$="mianbao-floating-wave-v3.gif"]{width:94px;height:94px}.home-companion-bubble::after{right:37px}}
-
-/* Right-edge peek is an overlay and never changes the home layout. */
-.home-companion-floating-layer.is-tucked{right:0;width:104px;gap:0}.home-companion-floating-layer.is-tucked .home-companion-floating-prompt{display:none}.home-companion-floating-layer.is-tucked .home-floating-mascot{height:73px;width:104px;overflow:hidden;transform:translateX(54px);border-radius:0;background:transparent;border:0;box-shadow:none;align-items:center;padding:0}.home-companion-floating-layer.is-tucked .home-floating-mascot>img{width:104px;height:104px;max-width:none;flex-shrink:0;margin-top:-5px}.home-companion-floating-layer.is-tucked .home-floating-mascot>span{display:none}.home-companion-floating-layer.is-tucked .home-floating-mascot:focus-visible{outline:3px solid #ff9874;outline-offset:-4px}
-@media(prefers-reduced-motion:no-preference){.home-floating-mascot{transition:transform .28s ease,height .28s ease,background .28s ease}}
+/* Both companion states share one character, display size and warm scarf palette. */
+.home-floating-mascot{width:92px;height:115px}.home-mascot-art{display:block;flex:none;width:92px;height:92px}.home-mascot-art>img{display:block;width:92px;height:92px;object-fit:contain;max-width:none;margin:0;border-radius:0;filter:none}.home-floating-mascot>span{font-size:9px}.home-companion-bubble::after{right:36px}
+/* Tucking only hides guidance and docks the same complete head and waving hoof. */
+.home-companion-floating-layer.is-tucked{right:0;width:92px;gap:0}.home-companion-floating-layer.is-tucked .home-companion-floating-prompt{display:none}.home-companion-floating-layer.is-tucked .home-floating-mascot{height:92px;width:92px;overflow:visible;transform:none;border-radius:0;background:transparent;border:0;box-shadow:none;align-items:center;padding:0}.home-companion-floating-layer.is-tucked .home-floating-mascot>span{display:none}.home-companion-floating-layer.is-tucked .home-floating-mascot:focus-visible{outline:3px solid #ff9874;outline-offset:-4px}
+@media(max-width:360px){.home-floating-mascot{width:84px;height:107px}.home-mascot-art,.home-mascot-art>img{width:84px;height:84px}.home-companion-bubble::after{right:33px}.home-companion-floating-layer.is-tucked{width:84px}.home-companion-floating-layer.is-tucked .home-floating-mascot{width:84px;height:84px}}
+@media(prefers-reduced-motion:no-preference){.home-companion-floating-layer.is-tucked .home-mascot-art{animation:mianbao-peek-arrive .28s ease-out}@keyframes mianbao-peek-arrive{from{opacity:0;transform:translateX(12px) rotate(5deg)}to{opacity:1;transform:none}}}
 
 .english-date-field{position:relative;display:flex;align-items:center;width:100%;min-height:50px;border-radius:8px;background:#f7f7f7;padding:12px 42px 12px 15px;line-height:1.5}.english-date-field>input[type=date],.english-date-field>input[type=datetime-local]{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;margin:0!important;opacity:0!important;z-index:1;cursor:pointer;padding:0!important;border:0!important}.english-date-value{pointer-events:none;font-size:14px;color:#46413d;line-height:1.5;overflow-wrap:anywhere}.english-date-field[data-filled=false] .english-date-value{color:#9a9088}.english-calendar-icon{position:absolute;right:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;pointer-events:none;color:#63594f}.english-calendar-icon>svg{display:block;width:18px;height:18px}.english-date-field:focus-within{outline:2px solid #ffb39c;outline-offset:1px}#device .english-date-field{background:#fffcf7;border:1px solid #eedac4}
 

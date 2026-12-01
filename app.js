@@ -53,7 +53,7 @@ function openSheet(type){sheet=type;renderSheet()}
 function closeSheet(){if(sheet==='archiveGuide')return deferArchiveGuide();if(['loginTerms','loginPrivacy','wechatPhone'].includes(sheet))loginInProgress=false;if(photoPreviewUrl){URL.revokeObjectURL(photoPreviewUrl);photoPreviewUrl=''}sheet=null;renderSheet()}
 function renderSheet(){
   const root=$('#sheet-root');
-  if(!sheet){root.innerHTML='';return}
+  if(!sheet){root.innerHTML='';syncHomeCompanionTuck();return}
   let body='',title='';
   if(sheet==='loginTerms'||sheet==='loginPrivacy'){
     const privacy=sheet==='loginPrivacy';title=privacy?'Privacy Policy':'Terms of Service';
@@ -91,7 +91,7 @@ function renderSheet(){
     body=`<form data-form="scalePhoto"><p class="sheet-note">Take or select a questionnaire photo. If you enter a score, it will appear on the chart. Images are not scored or interpreted automatically.</p><div class="form-field"><label for="scalePhotoFile">Questionnaire photo *</label><input id="scalePhotoFile" name="photo" type="file" accept="image/*" capture="environment" required></div><div id="scalePhotoPreview"></div><div class="form-field"><label for="scaleScore">Score (optional)</label><input id="scaleScore" name="score" type="number" min="0" max="999" step="1" placeholder="Enter the score from your paper questionnaire."></div><button class="btn full" type="submit">Save photo record</button></form>${photos.length?`<div class="sheet-history"><strong>Recent records</strong>${photos.slice(0,4).map(x=>`<div class="photo-history"><img src="${x.image}" alt="Saved${esc(x.scale)}Questionnaire photo"><span>${nice(x.time)}<small>${x.score===null?'No score entered':`${x.score}  points`}</small></span><button class="photo-history__delete" data-delete-photo="${x.id}" type="button">Delete</button></div>`).join('')}</div>`:''}`;
   }
   root.innerHTML=`<div class="sheet-backdrop" data-sheet-close="true"></div><section class="bottom-sheet ${['homeMedication','med','nap','archiveGuide','loginTerms','loginPrivacy','educationReservation'].includes(sheet)?'task-dialog':''} ${sheet==='wechatPhone'?'wechat-permission-sheet':''}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="sheet-handle"></div><div class="sheet-heading"><h2>${esc(title)}</h2>${sheet==='archiveGuide'?'':'<button type="button" data-action="closeSheet" aria-label="Close dialog">×</button>'}</div><div class="sheet-body">${body}</div></section>`;
-  const form=$('form[data-form]',root);if(form)form.addEventListener('submit',handleForm);updateNapClock();applyVisualSheetTheme();
+  const form=$('form[data-form]',root);if(form)form.addEventListener('submit',handleForm);updateNapClock();applyVisualSheetTheme();syncHomeCompanionTuck();
 }
 function distanceKm(a,b,c,d){const r=6371,rad=x=>x*Math.PI/180,p1=rad(a),p2=rad(c),dp=rad(c-a),dl=rad(d-b);return 2*r*Math.asin(Math.sqrt(Math.sin(dp/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2))}
 function resizePhoto(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=reject;reader.onload=()=>{const image=new Image();image.onerror=reject;image.onload=()=>{const scale=Math.min(1,700/Math.max(image.width,image.height)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);resolve(canvas.toDataURL('image/jpeg',.72))};image.src=reader.result};reader.readAsDataURL(file)})}

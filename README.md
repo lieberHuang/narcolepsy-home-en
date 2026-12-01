@@ -97,3 +97,31 @@ Validated at 320px and 390px: date picker and save/reopen, tuck/reveal and 30-se
 English preview: https://lieberhuang.github.io/narcolepsy-home-en/?v=patient-updates-20261201
 
 Includes all current English updates: the date control, Jinqiao pharmacy map, Patient Education reservations and replay previews, reference-based Patient Benefits, transparent tucked Mianbao with 30-second auto-tuck, Knowledge article thumbnails, and the new-conversation plus button. The live Aliyun DeepSeek connection remains configured.
+
+## Local peeking pose and auto-tuck correction — 1 December 2026
+
+Preview: http://127.0.0.1:8894/?v=mianbao-peek-20261201
+
+First entry now starts the 30-second idle timer, as does manual expansion. Companion pointer/keyboard interactions reset it. Opening a sheet or the home voice overlay stops the timer; closing starts a fresh 30 seconds. Leaving Home or hiding the document clears the timer; returning starts a fresh interval. Clicking Later still tucks immediately, with the tucked state preserved.
+
+The tucked mascot uses a dedicated complete-head-and-hooves pose in `assets/mianbao-peek-wave-v1.gif` (256×256, nine timed frames, transparent, infinitely looping), instead of moving and clipping the full-body GIF. Its coral-orange scarf matches the app. The entire head and waving hoof remain within the 92px viewport (84px on narrow screens), with no background panel, border or panel shadow. Expanded Mianbao keeps its original full-body waving GIF. Reduced-motion mode uses the corresponding static poster. Home geometry and record actions are unchanged.
+
+Generated with the built-in image_gen tool from the existing Mianbao poster as identity reference. Sprite source: `assets/mianbao-peek-wave-v1-sprites.png`; poster: `assets/mianbao-peek-wave-v1-poster.png`; full generation prompt and tool details: `assets/mianbao-peek-wave-v1.prompt.txt`. Sharp performed fixed-grid frame extraction and GIF encoding, preserving head alignment.
+
+Verification: first entry, repeated expansion, interaction timer reset, medication-sheet pause, voice-overlay pause, navigation, document visibility, 320px/390px complete framing, GIF transparency, reduced-motion poster, and unchanged home-card geometry. This correction is included in the 1 December 2026 five-second companion release below.
+
+## Local 5-second timer and unified character — 1 December 2026
+
+Preview: http://127.0.0.1:8894/?v=mianbao-peek-5s-20261201
+
+This supersedes the 30-second local timer above. First display and every manual expansion now auto-tuck after 5 seconds of inactivity. Companion interaction restarts the timer; existing sheet/voice, navigation and background-tab suspension rules remain.
+
+Expanded and tucked states now reuse the identical `mianbao-peek-wave-v1.gif` (and identical static poster for reduced motion), the same color rendering without filters, and the same artwork dimensions: 92×92px at standard mobile widths and 84×84px on narrow screens. Only the guidance bubble, caption and right-edge docking change; character identity and scale stay constant. No new image generation was needed. Both states remain transparent and preserve the complete face and waving hoof.
+
+Validated the 5-second initial/reveal/interaction triggers, sheet and voice pause/resume, navigation and visibility behavior, plus identical source, color treatment and measured image dimensions between states at 390px and 320px. No page errors or home-layout changes. This is included in the published five-second companion release below.
+
+## Published five-second companion release — 1 December 2026
+
+English preview: https://lieberhuang.github.io/narcolepsy-home-en/?v=mianbao-peek-5s-20261201
+
+Includes the dedicated transparent peeking/waving animation, identical character artwork and display proportions in both states, five-second auto-tuck on first display and manual expansion, and timer suspension for open sheets, voice recording, navigation and hidden tabs. The existing profile, medication and voice-popup interactions and save rules are preserved and were verified by source comparison and browser flows.

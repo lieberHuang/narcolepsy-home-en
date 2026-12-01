@@ -17,6 +17,7 @@ function openHomeVoiceOverlay(){
  const draft=homeVoiceDraft(),node=document.createElement('section');node.id='home-voice-mask';node.className='home-voice-mask';node.setAttribute('role','dialog');node.setAttribute('aria-modal','true');node.setAttribute('aria-label','Mianbao voice symptom record.');
  node.innerHTML=`<button type="button" class="home-voice-close" data-home-voice-close aria-label="Close voice input">×</button><div class="home-voice-stage"><img class="home-voice-mascot" src="assets/mianbao-guide-floating-red.png" alt="Mianbao helping you record."><h2 id="homeVoiceTitle">Tell Mianbao what happened.</h2><p class="home-voice-subtitle">When it happened, what you noticed and how many times，<br>Take your time.</p><div class="home-voice-meter"><div class="home-voice-mic">${homeVoiceMic}</div><div class="home-voice-waves" aria-hidden="true">${'<i></i>'.repeat(7)}</div><strong id="homeVoiceTime">00:00</strong></div><p id="homeVoiceMessage" class="home-voice-message" role="status"></p></div><div class="home-voice-controls"><p id="homeVoiceGesture">Hold to speak; slide up to cancel.</p><button id="homeVoiceHold" class="home-voice-hold" type="button">Hold to speak</button><div id="homeVoiceRetry" class="home-voice-retry" hidden><button type="button" data-home-voice-retry>Retry saving</button><button type="button" data-home-voice-new>Record again</button></div></div>`;
  homeVoiceCapture={node,phase:draft?'error':'idle',record:draft?.record||null,referenceAt:draft?.referenceAt||'',durationMs:draft?.durationMs||0,legacyKey:draft?.legacyKey||'',message:draft?'Your last voice note has not been saved. Continue saving or record again.':'',lastFocus:document.activeElement,inertNodes:[],startedAt:0,cancel:false,controller:null,revision:0};
+ syncHomeCompanionTuck();
  const device=document.querySelector('.device');for(const child of [...device.children]){if(!child.hasAttribute('inert')){child.inert=true;homeVoiceCapture.inertNodes.push(child)}}device.append(node);
  const hold=node.querySelector('#homeVoiceHold');
  hold.addEventListener('pointerdown',event=>{if(event.button!==0||homeVoiceCapture?.phase!=='idle')return;event.preventDefault();hold.setPointerCapture(event.pointerId);beginHomeVoiceHold(event.clientY)});
@@ -91,7 +92,7 @@ function resetHomeInlineVoice(){
 function closeHomeVoiceOverlay(){
  const session=homeVoiceCapture;if(!session)return;
  session.revision++;session.controller?.abort();clearInterval(session.timer);homeVoiceCapture=null;
- const restoreFocus=session.node.contains(document.activeElement)||document.activeElement===document.body;session.node.remove();session.inertNodes.forEach(node=>{if(node.isConnected)node.inert=false});if(restoreFocus&&session.lastFocus?.isConnected)session.lastFocus.focus({preventScroll:true});
+ const restoreFocus=session.node.contains(document.activeElement)||document.activeElement===document.body;session.node.remove();session.inertNodes.forEach(node=>{if(node.isConnected)node.inert=false});if(restoreFocus&&session.lastFocus?.isConnected)session.lastFocus.focus({preventScroll:true});syncHomeCompanionTuck();
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&homeVoiceCapture?.phase==='recording')finishHomeVoiceHold(true)});
 window.addEventListener('pagehide',closeHomeVoiceOverlay);
