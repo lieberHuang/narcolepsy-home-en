@@ -7,3 +7,5 @@ html,body{background:#fff5ee;color:#49382b}.device{background:radial-gradient(el
 .assistant-ai-response>p{white-space:pre-wrap;line-height:1.7}.assistant-ai-label{display:block;margin:0 0 7px;font-size:10px;color:#a58c79}.assistant-reply-error>p{line-height:1.6}.assistant-reply-error .inline-action{margin-top:8px}
 
 .new-chat-button{display:grid;place-items:center;flex-shrink:0;width:36px;height:36px;border:1px solid #ffd7c5;background:#fff0e7;color:#ff5633;border-radius:50%;padding:0}.new-chat-button>span{font-size:30px;font-weight:400;line-height:1;transform:translateY(-1px)}
+
+.assistant-stream-text{white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal}.assistant-stream-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px}.assistant-stream-status{font-size:10px;color:#a58c79;line-height:1.5}.assistant-stream-controls .inline-action{font-size:11px;padding:7px 10px;min-height:36px;margin:0}.assistant-ai-response[aria-busy=true] .assistant-stream-text:empty{display:none}.assistant-reply-error>.assistant-stream-text{margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid #f2dfd0}

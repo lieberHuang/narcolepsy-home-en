@@ -131,3 +131,18 @@ Includes the dedicated transparent peeking/waving animation, identical character
 English preview: https://lieberhuang.github.io/narcolepsy-home-en/?v=mobile-large-20261202
 
 Adds full-width landscape/tablet presentation, centered tablet reading widths and larger desktop previews, safe-area handling, 16px mobile text controls, 44px chat touch targets, reduced-keyboard viewport sizing and a chat footer that no longer overlays service buttons. Existing record, popup and five-second companion behavior remains unchanged. See `MOBILE_COMPATIBILITY.md` for the device sizes, browser-engine checks and their limits.
+
+
+## Ask Mianbao streaming and contextual questions — 2 December 2026
+
+Preview: http://127.0.0.1:8894/?v=stream-context-20261202
+
+Ask Mianbao now displays the real DeepSeek response incrementally, with Connecting/Generating feedback and Stop generating. DeepSeek judges whether the current question is complete using prior turns; genuinely missing information prompts a focused clarification. Three follow-up questions are generated from the conversation and answer, rather than selected from fixed keyword lists. Prior displayed suggestions travel with assistant context so “the second one” can refer to them. Assistant context preserves the structured reply/completeness/questions format to stabilize multi-turn JSON output.
+
+Only complete free-chat pairs from the current conversation are included. New conversations are isolated; health profiles, uploaded images, voice files and application forms are not silently added. Recent context is bounded to 29 messages / 24,000 characters / a 31 KiB payload budget; older long replies may be shortened. Failed/stopped replies retain their partial text and are excluded from subsequent context. Retry replaces the same failed reply without duplicating the user's question. Refresh recovers partial turns as interrupted, without automatically calling the model again. Clearing chats and leaving the page cancel pending requests. A reader who scrolls up is not pulled to the bottom by every token.
+
+The Aliyun backend supports both the new SSE contract and the older JSON clients. Existing symptom, medication, benefit, voice/image demo, mobile layout and five-second companion flows are preserved. Backend tests: 20 passed; browser fault-path tests include partial delivery, metadata, context, stop/retry/clear and refresh recovery. Real DeepSeek streaming and clarification verified through the deployed backend in Chrome and WebKit. JSON-mode empty/incomplete output may retry once before any text is shown, within the original timeout; visible partial replies are never silently replaced.
+
+Streaming release: https://lieberhuang.github.io/narcolepsy-home-en/?v=stream-context-20261202
+
+The frontend uses this existing public repository. Backend source and deployment instructions are maintained separately in the private repository https://github.com/lieberHuang/mianbao-deepseek-backend . The runtime remains on Aliyun; GitHub Pages serves the frontend only.

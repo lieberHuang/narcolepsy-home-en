@@ -50,12 +50,18 @@
   state.sessions=state.sessions.filter(s=>new Date(s.updated)>=cutoff);
   let aiController=null,aiRevision=0;
   function cancelAiReply(){aiRevision++;aiController?.abort();aiController=null;}
-  for(const session of state.sessions)for(const message of [...session.messages])if(message.role==='user'&&message.aiStatus==='pending'){message.aiStatus='failed';if(!session.messages.some(m=>m.aiReplyTo===message.aiTurnId))session.messages.push({role:'bot',aiError:true,aiReplyTo:message.aiTurnId,parts:[{text:'This reply was interrupted. You can retry.'}]});}
+  let recoveredAiTurn=false;
+  for(const session of state.sessions)for(const message of [...session.messages])if(message.role==='user'&&message.aiStatus==='pending'){
+    message.aiStatus='interrupted';let reply=session.messages.find(m=>m.aiReplyTo===message.aiTurnId);
+    if(!reply){reply={role:'bot',provider:'deepseek',aiReplyTo:message.aiTurnId,parts:[{text:''}]};session.messages.push(reply);}
+    reply.aiStreaming=false;reply.aiError=true;reply.aiInterrupted=true;reply.errorMessage='This reply was interrupted. You can retry.';recoveredAiTurn=true;
+  }
   let care;
   let view='home', activeSession=null, historyLimit=3, modalKind='', selectedOrderId=null, toastTimer, typing=false, replyTimer=null, pendingDraft=null, selectedPharmacy='p1', currentCity='Shanghai', pharmacyQuery='', mobilePanelOverlay=null, lastFocus=null;
   const patientEnrolled=()=>['noApplication','orderRejected','orderReview','approved'].includes(state.enrollment);
   const latest=()=>state.orders.at(-1);
   const save=()=>{try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));return true;}catch{showToast('Browser storage is full. Use fewer images or export your records.');return false;}};
+  if(recoveredAiTurn)save();
   const statusOptions={
     direct:[['00','00 · Not submitted'],['10','10 · Awaiting review'],['15','15 · Documents rejected'],['20-pharmacy','20 · Service approved / Awaiting pharmacy review'],['20','20 · Pharmacy approved'],['21','21 · Rejected by pharmacist (card hidden).'],['25','25 · Pharmacy confirmation / Payment pending'],['30','30 · Payment complete / Invoice needed'],['40','40 · Invoice awaiting review'],['55','55 · Invoice not approved.'],['60','60 · Invoice approved'],['80','80 · Claim registered'],['85','85 · Claim in progress'],['90','90 · Claim completed'],['91','91 · Claim unsuccessful'],['95','95 · Completed'],['92','92 · Claim closed']],
     reimburse:[['00','00 · Not submitted'],['10','10 · Awaiting review'],['15','15 · Documents rejected'],['20','20 · Approved / Claim pending'],['80','80 · Claim registered / Claim pending'],['85','85 · Claim in progress'],['90','90 · Claim completed'],['91','91 · Claim unsuccessful'],['95','95 · Completed'],['92','92 · Claim closed'],['93','93 · Claim returned'],['94','94 · Payment details review']],
@@ -220,18 +226,18 @@
   });
 
   function renderMessage(m){
-    if(m.aiError)return `<div class="message"><span class="bot-dot"><img src="assets/mianbao-guide-red.png" alt="Mianbao"></span><div class="bubble assistant-reply-error"><p role="status">${esc(m.parts?.[0]?.text||'Mianbao could not reply. Please retry.')}</p><button type="button" class="inline-action" data-ai-retry="${esc(m.aiReplyTo)}">Retry reply</button></div></div>`;
+    if(m.aiError){const partial=m.provider==='deepseek'?(m.parts||[]).map(p=>p.text||'').join('\n\n'):'';return `<div class="message"><span class="bot-dot"><img src="assets/mianbao-guide-red.png" alt="Mianbao"></span><div class="bubble assistant-reply-error" data-ai-reply-to="${esc(m.aiReplyTo)}">${partial?`<small class="assistant-ai-label">AI-generated · Incomplete</small><p class="assistant-stream-text">${esc(partial)}</p>`:''}<p role="status">${esc(m.errorMessage||(!partial&&m.parts?.[0]?.text)||'Mianbao could not reply. Please retry.')}</p><button type="button" class="inline-action" data-ai-retry="${esc(m.aiReplyTo)}">Retry reply</button></div></div>`;}
     const media=mediaMessageMarkup(m);if(media!==null)return media;
     if(care&&m.kind)return care.message(m);
     if(m.role==='user')return `<div class="message user"><div class="bubble">${esc(m.text)}</div></div>`;
-    return `<div class="message"><span class="bot-dot"><img src="assets/mianbao-guide-red.png" alt="Mianbao"></span><div class="bubble ${m.provider==='deepseek'?'assistant-ai-response':''}">${m.provider==='deepseek'?'<small class="assistant-ai-label">AI-generated</small>':''}${(m.parts||[]).map(p=>`<p>${p.title?`<span class="bubble-title">${esc(p.title)}</span><br>`:''}${esc(p.text)}</p>`).join('')}${(m.actions||[]).filter(a=>a.action!=='ae').map(a=>`<button class="inline-action" data-action="${a.action}">${icon(a.icon||'card')}${esc(a.label)}</button>`).join('')}${m.suggestedQuestions?.length?questionSuggestionsMarkup(m.suggestedQuestions):''}</div></div>`;
+    return `<div class="message"><span class="bot-dot"><img src="assets/mianbao-guide-red.png" alt="Mianbao"></span><div class="bubble ${m.provider==='deepseek'?'assistant-ai-response':''}" data-ai-reply-to="${esc(m.aiReplyTo||'')}" aria-busy="${Boolean(m.aiStreaming)}">${m.provider==='deepseek'?`<small class="assistant-ai-label">AI-generated${m.needsClarification?' · A quick clarification':''}</small>`:''}${(m.parts||[]).map(p=>`<p ${m.provider==='deepseek'?'class="assistant-stream-text" data-ai-stream-text':''}>${p.title?`<span class="bubble-title">${esc(p.title)}</span><br>`:''}${esc(p.text)}</p>`).join('')}${m.aiStreaming?`<div class="assistant-stream-controls"><span class="assistant-stream-status" role="status">${m.parts?.[0]?.text?'Generating…':'Connecting to Mianbao…'}</span><button type="button" class="inline-action" data-ai-stop="${esc(m.aiReplyTo)}">Stop generating</button></div>`:''}${(m.actions||[]).filter(a=>a.action!=='ae').map(a=>`<button class="inline-action" data-action="${a.action}">${icon(a.icon||'card')}${esc(a.label)}</button>`).join('')}${!m.aiStreaming&&m.suggestedQuestions?.length?questionSuggestionsMarkup(m.suggestedQuestions):''}</div></div>`;
   }
-  function renderChat(){
-    const startAtTop=openingView||view==='home';
-    const session=state.sessions.find(s=>s.id===activeSession);
-    $('#appBody').innerHTML=`<div class="conversation" aria-live="polite">${homeMarkup()}${session?.messages.map(renderMessage).join('')||''}${care?care.flowMarkup(session):''}${typing?`<div class="message"><span class="bot-dot"><img src="assets/mianbao-guide-red.png" alt="Mianbao"></span><div class="bubble typing-dot">Mianbao is preparing a reply...</div></div>`:''}</div>`;
+  function renderChat({preserveScroll=false}={}){
+    const body=$('#appBody'),previousScroll=body.scrollTop,nearBottom=body.scrollHeight-body.scrollTop-body.clientHeight<120,startAtTop=openingView||view==='home';
+    const session=state.sessions.find(s=>s.id===activeSession),hasStreaming=session?.messages.some(m=>m.aiStreaming);
+    body.innerHTML=`<div class="conversation" aria-live="polite">${homeMarkup()}${session?.messages.map(renderMessage).join('')||''}${care?care.flowMarkup(session):''}${typing&&!hasStreaming?`<div class="message"><span class="bot-dot"><img src="assets/mianbao-guide-red.png" alt="Mianbao"></span><div class="bubble typing-dot">Mianbao is preparing a reply...</div></div>`:''}</div>`;
     care?.updateComposer();
-    requestAnimationFrame(()=>{care?.hydrate();$('#appBody').scrollTop=startAtTop?0:$('#appBody').scrollHeight;});
+    requestAnimationFrame(()=>{care?.hydrate();body.scrollTop=preserveScroll&&!nearBottom?previousScroll:startAtTop?0:body.scrollHeight;});
   }
   function serviceMarkup(){
     const submitted=state.enrollment!=='unsubmitted';
@@ -292,16 +298,23 @@
     return `<section class="assistant-followup" aria-label="You may want to ask"><h4>${icon('star')}You may want to ask</h4>${questions.slice(0,3).map(q=>`<button type="button" data-question="${esc(q)}"><span>${esc(q)}</span><span aria-hidden="true">›</span></button>`).join('')}</section>`;
   }
   async function answerWithAi(session,user,replacing=null){
-    const revision=++aiRevision,controller=new AbortController();aiController=controller;typing=true;user.aiStatus='pending';save();renderChat();
+    const revision=++aiRevision,controller=new AbortController();aiController=controller;typing=true;user.aiStatus='pending';
+    const answer={role:'bot',provider:'deepseek',aiReplyTo:user.aiTurnId,aiStreaming:true,parts:[{text:''}],suggestedQuestions:[]},index=replacing?session.messages.indexOf(replacing):-1;
+    if(index>=0)session.messages[index]=answer;else session.messages.push(answer);
+    let checkpointTimer=null,paintFrame=null,checkpointBlocked=false;
+    const active=()=>revision===aiRevision&&state.sessions.includes(session);
+    function paint(){paintFrame=null;if(!active()||view!=='chat'||activeSession!==session.id)return;const node=$$('[data-ai-reply-to]').find(el=>el.dataset.aiReplyTo===user.aiTurnId),text=node?.querySelector('[data-ai-stream-text]');if(!text)return;const body=$('#appBody'),nearBottom=body.scrollHeight-body.scrollTop-body.clientHeight<120;text.textContent=answer.parts[0].text;const status=node.querySelector('.assistant-stream-status');if(status)status.textContent=answer.parts[0].text?'Generating…':'Connecting to Mianbao…';if(nearBottom)body.scrollTop=body.scrollHeight;}
+    function delta(text){if(!active())return;answer.parts[0].text=text;if(!paintFrame)paintFrame=requestAnimationFrame(paint);if(!checkpointTimer&&!checkpointBlocked)checkpointTimer=setTimeout(()=>{checkpointTimer=null;if(active())checkpointBlocked=!save();},350);}
+    renderChat();
     try{
-      const result=await window.mianbaoAi.complete(session.messages.slice(0,session.messages.indexOf(user)+1),{signal:controller.signal});
-      if(revision!==aiRevision||!state.sessions.includes(session))return;
-      user.aiStatus='answered';const rules=faqAnswer(user.text);const answer={role:'bot',provider:'deepseek',model:result.model,requestId:result.requestId,aiReplyTo:user.aiTurnId,parts:[{text:result.text}],actions:rules.intent==='Unknown intent · Fixed response'?[]:(rules.actions||[]),suggestedQuestions:questionSuggestions(user.text)};
-      const index=replacing?session.messages.indexOf(replacing):-1;if(index>=0)session.messages[index]=answer;else session.messages.push(answer);session.updated=now().toISOString();save();
+      if(!save())throw new Error('The reply could not be saved. Please retry.');
+      const result=await window.mianbaoAi.complete(session.messages.slice(0,session.messages.indexOf(user)+1),{signal:controller.signal,onDelta:delta});
+      if(!active())return;
+      user.aiStatus='answered';const rules=faqAnswer(user.text);Object.assign(answer,{aiStreaming:false,model:result.model,requestId:result.requestId,parts:[{text:result.text}],needsClarification:result.needsClarification,suggestedQuestions:result.suggestedQuestions,actions:result.needsClarification||rules.intent==='Unknown intent · Fixed response'?[]:(rules.actions||[])});session.updated=now().toISOString();save();
     }catch(error){
-      if(revision!==aiRevision||!state.sessions.includes(session))return;
-      user.aiStatus='failed';const answer={role:'bot',aiError:true,aiReplyTo:user.aiTurnId,parts:[{text:error.message||'Mianbao could not reply. Please retry.'}]};const index=replacing?session.messages.indexOf(replacing):-1;if(index>=0)session.messages[index]=answer;else session.messages.push(answer);save();
-    }finally{if(revision===aiRevision){aiController=null;typing=false;if(view==='chat'&&activeSession===session.id)renderChat();}}
+      if(!active())return;
+      const stopped=controller.signal.aborted&&controller.signal.reason==='user-stop';user.aiStatus=stopped?'interrupted':'failed';Object.assign(answer,{aiStreaming:false,aiError:true,aiInterrupted:stopped,errorMessage:stopped?'Generation stopped. You can retry this reply.':error.message||'Mianbao could not reply. Please retry.',suggestedQuestions:[]});save();
+    }finally{clearTimeout(checkpointTimer);if(paintFrame)cancelAnimationFrame(paintFrame);if(active()){aiController=null;typing=false;if(view==='chat'&&activeSession===session.id)renderChat({preserveScroll:true});}}
   }
   function retryAiReply(id){
     if(typing)return showToast('Wait for the current reply to finish.');
@@ -316,7 +329,7 @@
     if(window.mianbaoAi?.enabled){answerWithAi(session,user);return;}
     typing=true;renderChat();replyTimer=setTimeout(()=>{const answer=faqAnswer(text);answer.suggestedQuestions=questionSuggestions(text);answer.aiReplyTo=user.aiTurnId;answer.provider='demo';session.messages.push(answer);typing=false;save();if(view==='chat'&&activeSession===session.id)renderChat();},550);
   }
-  document.addEventListener('click',event=>{const button=event.target.closest('[data-ai-retry]');if(button)retryAiReply(button.dataset.aiRetry);});
+  document.addEventListener('click',event=>{const button=event.target.closest('[data-ai-retry]');if(button)retryAiReply(button.dataset.aiRetry);const stop=event.target.closest('[data-ai-stop]');if(stop&&typing)aiController?.abort('user-stop');});
   window.addEventListener('pagehide',()=>{cancelAiReply();clearTimeout(replyTimer);});
   let paymentPageActive=false,paymentPageStack=[],paymentPageFocus=null;
   function renderPaymentPage(title,body,footer='',kind='payment'){

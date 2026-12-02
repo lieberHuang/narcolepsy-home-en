@@ -131,7 +131,7 @@ function special(){
     ${scaleCardsMarkup()}
   </div>`;
 }
-function ai(){return `<iframe id="mianbaoServiceFrame" class="mianbao-service-frame" title="Narcolepsy Home · Ask Mianbao" src="mianbao-service/index.html?v=mobile-large-20261202${route.benefitIntent?'&amp;benefitEntry='+encodeURIComponent(route.benefitIntent):''}" allow="microphone"></iframe>`}
+function ai(){return `<iframe id="mianbaoServiceFrame" class="mianbao-service-frame" title="Narcolepsy Home · Ask Mianbao" src="mianbao-service/index.html?v=stream-context-20261202${route.benefitIntent?'&amp;benefitEntry='+encodeURIComponent(route.benefitIntent):''}" allow="microphone"></iframe>`}
 function paymentSummary(){const source=state.insuranceStatus||'unclaimed';const key=['unclaimed','reviewing'].includes(source)?source:['applied','claimed','rejected'].includes(source)?'applied':'unclaimed';const states={unclaimed:{label:'Not applied',copy:'Explore patient benefits and the application process.',action:'Explore the application process'},reviewing:{label:'Under review',copy:'Your application is under review. View its progress.',action:'View application progress'},applied:{label:'Applied',copy:'View your application details and service progress.',action:'View application details'}};return {key,...states[key]}}
 function rights(){return knowledgeCenter()}
 

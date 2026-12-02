@@ -1,41 +1,52 @@
-/* Browser-to-backend adapter. Model credentials exist only on the backend. */
+/* Streaming browser adapter. Model credentials and completeness checks stay on the backend. */
 (() => {
   const tokenKey='narcolepsy-english-ai-access-v1';
   let accessToken='';try{accessToken=sessionStorage.getItem(tokenKey)||'';}catch{}
   const config=()=>window.MIANBAO_AI_CONFIG||{};
-  const messages=(history)=>{
-    const list=history.filter(m=>m.role==='user'?Boolean(m.aiTurnId)&&m.aiStatus!=='failed':m.provider==='deepseek'&&!m.aiError).map(m=>({role:m.role==='user'?'user':'assistant',content:m.role==='user'?m.text:(m.parts||[]).map(p=>p.text||'').join('\n\n')})).filter(m=>typeof m.content==='string'&&m.content.trim());
-    const result=[];let total=0;
-    for(const message of list.slice(-20).reverse()){if(total+message.content.length>24000)break;result.unshift(message);total+=message.content.length;}
+  const clip=(value,max)=>{let text=String(value||'');if(text.length<=max)return text;text=text.slice(0,max-40);if(/[\uD800-\uDBFF]$/.test(text))text=text.slice(0,-1);return text+'\n[Earlier reply shortened for context.]';};
+  function messages(history){
+    const users=history.filter(m=>m.role==='user'&&m.aiTurnId&&typeof m.text==='string'&&m.text.trim()),current=users.at(-1);
+    if(!current)return [];
+    const replies=new Map(history.filter(m=>m.provider==='deepseek'&&m.aiReplyTo&&!m.aiError&&!m.aiStreaming).map(m=>[m.aiReplyTo,m]));
+    const turns=[];
+    for(const user of users){
+      if(user===current)continue;const answer=replies.get(user.aiTurnId);if(!answer||['failed','interrupted'].includes(user.aiStatus))continue;
+      const text=(answer.parts||[]).map(p=>p.text||'').join('\n\n');if(!text.trim())continue;
+      const questions=(answer.suggestedQuestions||[]).filter(q=>typeof q==='string').slice(0,3).map(q=>clip(q,220));
+      // Preserve the same JSON shape the model emits: plain prior answers can destabilize JSON mode.
+      let limit=4000,content;do{content=JSON.stringify({reply:clip(text,limit),needsClarification:answer.needsClarification===true,suggestedQuestions:questions});limit=Math.floor(limit*.8);}while(content.length>4900&&limit>100);
+      turns.push([{role:'user',content:clip(user.text,5000)},{role:'assistant',content}]);
+    }
+    let result=[{role:'user',content:clip(current.text,5000)}],total=result[0].content.length;
+    for(const turn of turns.reverse()){const count=turn.reduce((n,m)=>n+m.content.length,0),candidate=[...turn,...result];if(candidate.length>29||total+count>24000||new TextEncoder().encode(JSON.stringify({messages:candidate,stream:true})).byteLength>31000)break;result=candidate;total+=count;}
     return result;
-  };
+  }
   class ChatError extends Error{constructor(code,message){super(message);this.code=code;}}
   function address(){const c=config();if(!c.endpoint)throw new ChatError('NOT_CONFIGURED','Mianbao is not connected yet.');const url=new URL(c.endpoint,location.href);if(url.hostname==='api.deepseek.com')throw new ChatError('INVALID_CONFIG','Mianbao must connect through its backend.');if(url.protocol!=='https:'&&!(url.protocol==='http:'&&['localhost','127.0.0.1','[::1]'].includes(url.hostname)))throw new ChatError('INVALID_CONFIG','Mianbao needs a secure connection.');return url.href;}
-  async function complete(history,{signal}={}){
-    const c=config(),url=address(),controller=new AbortController();const abort=()=>controller.abort();signal?.addEventListener('abort',abort,{once:true});if(signal?.aborted)controller.abort();
+  function normalize(data){const text=data.reply??data.answer??data.choices?.[0]?.message?.content;if(typeof text!=='string'||!text.trim()||text.length>30000)throw new ChatError('INVALID_RESPONSE','Mianbao returned an empty or invalid reply. Please retry.');return {text,model:typeof data.model==='string'?data.model:'',requestId:typeof data.requestId==='string'?data.requestId:'',needsClarification:data.needsClarification===true,suggestedQuestions:[...new Set((Array.isArray(data.suggestedQuestions)?data.suggestedQuestions:[]).filter(q=>typeof q==='string').map(q=>q.trim()).filter(q=>q&&q.length<=220))].slice(0,3)};}
+  async function readStream(response,onDelta){
+    if(!response.body?.getReader)throw new ChatError('STREAM_UNAVAILABLE','Streaming is unavailable in this browser. Please retry.');
+    const reader=response.body.getReader(),decoder=new TextDecoder();let buffer='',fields=[],eventName='message',text='',result=null,metadata={};
+    const event=()=>{const payload=fields.join('\n'),name=eventName;fields=[];eventName='message';if(!payload)return;let data;try{data=JSON.parse(payload);}catch{throw new ChatError('INVALID_RESPONSE','Mianbao returned an invalid response. Please retry.');}if(name==='error')throw new ChatError(data.error?.code||'STREAM_INTERRUPTED',typeof data.error?.message==='string'&&data.error.message.length<=400?data.error.message:'The reply was interrupted. Please retry.');if(result)return;if(name==='meta'){metadata=data;return;}if(name==='delta'){if(typeof data.text!=='string'||text.length+data.text.length>30000)throw new ChatError('INVALID_RESPONSE','Mianbao could not complete this reply.');text+=data.text;onDelta?.(text);return;}if(name==='done'){result=normalize({...metadata,...data});if(result.text!==text)throw new ChatError('INVALID_RESPONSE','The reply was interrupted. Please retry.');}}
+    const line=value=>{if(value.endsWith('\r'))value=value.slice(0,-1);if(!value){event();return;}if(value.startsWith('event:'))eventName=value.slice(6).trim();else if(value.startsWith('data:'))fields.push(value.slice(5).replace(/^ /,''));};
+    try{while(true){const {done,value}=await reader.read();buffer+=done?decoder.decode():decoder.decode(value,{stream:true});if(buffer.length>262144)throw new ChatError('INVALID_RESPONSE','Mianbao returned an invalid response.');let at;while((at=buffer.indexOf('\n'))>=0){line(buffer.slice(0,at));buffer=buffer.slice(at+1);}if(result)break;if(done)break;}if(buffer)line(buffer);if(fields.length)event();if(!result)throw new ChatError('STREAM_INTERRUPTED','The reply was interrupted. Please retry.');return result;}finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
+  }
+  async function complete(history,{signal,onDelta}={}){
+    const c=config(),url=address(),controller=new AbortController(),abort=()=>controller.abort();signal?.addEventListener('abort',abort,{once:true});if(signal?.aborted)controller.abort();
     const timeout=setTimeout(abort,Math.min(120000,Math.max(1000,Number(c.timeoutMs)||55000)));
     try{
-      const payload=JSON.stringify({messages:messages(history)});
+      const payload=JSON.stringify({messages:messages(history),stream:true});
       for(let attempt=0;attempt<2;attempt++){
-        const headers={'Content-Type':'application/json'};if(accessToken)headers.Authorization=`Bearer ${accessToken}`;
-        let response;try{response=await fetch(url,{method:'POST',headers,body:payload,signal:controller.signal,credentials:c.credentials==='include'?'include':'omit'});}catch(error){if(controller.signal.aborted)throw new ChatError(signal?.aborted?'CANCELED':'TIMEOUT',signal?.aborted?'Reply canceled.':'The reply took too long. Please retry.');throw new ChatError('CONNECTION_FAILED','Could not connect to Mianbao. Please retry.');}
-        if(response.status===401&&c.authMode==='access-code'&&attempt===0){
-          accessToken='';try{sessionStorage.removeItem(tokenKey);}catch{}
-          if(controller.signal.aborted)throw new ChatError('CANCELED','Reply canceled.');
-          const entered=window.prompt('Enter the Mianbao access code shared with you.');
-          if(!entered?.trim())throw new ChatError('ACCESS_REQUIRED','An access code is required to chat.');
-          if(entered.trim().length>512)throw new ChatError('ACCESS_REQUIRED','The access code is not valid.');
-          accessToken=entered.trim();try{sessionStorage.setItem(tokenKey,accessToken);}catch{}
-          continue;
-        }
+        const headers={'Content-Type':'application/json','Accept':'text/event-stream'};if(accessToken)headers.Authorization=`Bearer ${accessToken}`;
+        const response=await fetch(url,{method:'POST',headers,body:payload,signal:controller.signal,credentials:c.credentials==='include'?'include':'omit'});
+        if(response.status===401&&c.authMode==='access-code'&&attempt===0){accessToken='';try{sessionStorage.removeItem(tokenKey);}catch{}if(controller.signal.aborted)throw new ChatError('CANCELED','Reply canceled.');const entered=window.prompt('Enter the Mianbao access code shared with you.');if(!entered?.trim())throw new ChatError('ACCESS_REQUIRED','An access code is required to chat.');if(entered.trim().length>512)throw new ChatError('ACCESS_REQUIRED','The access code is not valid.');accessToken=entered.trim();try{sessionStorage.setItem(tokenKey,accessToken);}catch{}continue;}
+        if(response.ok&&response.headers.get('content-type')?.includes('text/event-stream'))return await readStream(response,onDelta);
         let data;try{data=await response.json();}catch{throw new ChatError('INVALID_RESPONSE','Mianbao could not complete this reply. Please retry.');}
-        if(!response.ok){const code=data?.error?.code||'UNAVAILABLE';const message=response.status===401?'The access code is not valid.':response.status===429?'Mianbao is busy. Please try again shortly.':response.status===504?'The reply took too long. Please retry.':response.status===503?'Mianbao is not connected yet.':'Mianbao is temporarily unavailable. Please retry.';throw new ChatError(code,message);}
-        const reply=data.reply??data.answer??data.choices?.[0]?.message?.content;
-        if(typeof reply!=='string'||!reply.trim()||reply.length>30000)throw new ChatError('INVALID_RESPONSE','Mianbao returned an empty or invalid reply. Please retry.');
-        return {text:reply.trim(),model:typeof data.model==='string'?data.model:'',requestId:typeof data.requestId==='string'?data.requestId:''};
+        if(!response.ok){const code=data?.error?.code||'UNAVAILABLE',message=response.status===401?'The access code is not valid.':response.status===429?'Mianbao is busy. Please try again shortly.':response.status===504?'The reply took too long. Please retry.':response.status===503?'Mianbao is not connected yet.':'Mianbao is temporarily unavailable. Please retry.';throw new ChatError(code,message);}
+        const result=normalize(data);onDelta?.(result.text);return result;
       }
       throw new ChatError('ACCESS_REQUIRED','Please check your access code.');
-    }finally{clearTimeout(timeout);signal?.removeEventListener('abort',abort);}
+    }catch(error){if(controller.signal.aborted)throw new ChatError(signal?.aborted?'CANCELED':'TIMEOUT',signal?.aborted?'Reply canceled.':'The reply took too long. Please retry.');if(error instanceof ChatError)throw error;throw new ChatError('CONNECTION_FAILED','The connection was interrupted. Please retry.');}finally{clearTimeout(timeout);signal?.removeEventListener('abort',abort);}
   }
   window.mianbaoAi={get enabled(){return config().enabled===true;},complete,messages,clearAccess(){accessToken='';try{sessionStorage.removeItem(tokenKey);}catch{}}};
 })();
