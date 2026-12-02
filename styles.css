@@ -627,3 +627,6 @@ body.assistant-journey-embed{display:block;width:100%;height:100dvh;min-height:0
 /* Standalone preview: a single centered application viewport. */
 body{gap:0;padding:20px;min-height:100dvh}.device{width:390px;max-width:100%;min-height:0;height:min(850px,calc(100dvh - 40px))}
 @media(max-width:800px){body{padding:0}.device{width:100%;height:100dvh;border:0;border-radius:0;box-shadow:none}}
+
+/* Separate the plotting area from date labels so bar heights stay proportional. */
+.chart:has(.chart-track){padding-top:18px}.chart-track{flex:1;min-height:0;width:100%;display:flex;align-items:flex-end;justify-content:center}.chart-track>.bar{position:relative;flex:none}.chart-value{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);color:#9a5a43;font-size:10px;line-height:15px;white-space:nowrap}
