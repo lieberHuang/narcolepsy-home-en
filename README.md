@@ -177,3 +177,12 @@ Includes patient-benefit-only feature guidance in suggested questions, historica
 Preview: https://lieberhuang.github.io/narcolepsy-home-en/?v=coordinator-qr-20261202
 
 My Coordinator displays the user-supplied WeCom QR image in place of the text placeholder. The original 396×396 PNG is copied byte-for-byte to `assets/wecom-coordinator-qr.png`; no QR content is regenerated or cropped. A responsive white frame preserves a square aspect ratio and padding around the complete code. Native image long-press is retained. Other support entries are unchanged.
+
+
+## Health Records defaults — 2 December 2026
+
+Preview: https://lieberhuang.github.io/narcolepsy-home-en/?v=health-defaults-20261202
+
+On the first authenticated Health Records visit, empty categories receive 18 example cataplexy event entries over the past 14 days, seven ESS assessments and seven SRSS score-only assessments. Dates are relative to initialization and no entry is future-dated. Each event is a separate record so weekly/monthly counts and record lists use the same source. ESS/SRSS histories drive the existing latest-seven charts and show the latest score explicitly. Scores are illustrative data, not clinical conclusions.
+
+Categories with existing events or scored assessments are preserved. An initialization version prevents repeat insertion on reload or restoring entries after they are individually deleted. New user entries continue through existing flows. All defaults carry a source marker and remain within the main browser account storage, so account deletion removes them. SRSS defaults are separate score records and never pretend an image was uploaded; the photo workflow is unchanged. No default medication, symptom-folder, login/profile or benefit data is added.

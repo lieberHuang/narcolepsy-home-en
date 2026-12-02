@@ -366,6 +366,7 @@ body { gap: clamp(12px,1.8vw,26px); padding: 12px; }
 .scale-slide__head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .scale-slide__head h2{font-size:15px;margin:0}
 .scale-slide__head span{font-size:10px;color:var(--muted)}
+.scale-slide__head .scale-latest-score{color:var(--blue);font-size:18px;font-weight:700;white-space:nowrap}.scale-latest-score small{font-size:11px;font-weight:400}
 .app.app--journey{overflow:hidden;padding:0}
 .journey-page{display:flex;flex-direction:column;height:100%;min-height:0;background:#fdf6f4}
 .journey-page>.detail-head{margin:0;padding:14px 17px;border-bottom:1px solid var(--line);flex:none;background:#fcf4f1}
