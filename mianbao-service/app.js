@@ -290,11 +290,12 @@
     return {role:'bot',parts,actions,intent:[...new Set(intents)].join(' + ')};
   }
   function questionSuggestions(text){
-    const groups=/payment|benefit|appl|reimburse|claim|document|enroll|review/i.test(text)?['How do I check my benefit application status?','Which documents are needed for a benefit application?','How do direct payment and reimbursement differ?']:/medication|medicine|drug|take|missed/i.test(text)?['What should I know about taking medication?','How can I contact support if I feel unwell after taking medication?','How do I check my benefit application status?']:['What are the symptoms of narcolepsy?','What should I know about daily life with narcolepsy?','How do I apply for patient benefits?'];
-    const pool=[...groups,'Which documents are needed for a benefit application?','How do I contact WeCom support?','What should I know about taking medication?'];
+    const groups=/payment|benefit|appl|reimburse|claim|document|enroll|review/i.test(text)?['How do I check my benefit application status?','Which documents are needed for a benefit application?','How do direct payment and reimbursement differ?']:/medication|medicine|drug|take|missed/i.test(text)?['What should I know about taking medication?','What should I discuss with my doctor if I feel unwell after taking medication?','How do I check my benefit application status?']:['What are the symptoms of narcolepsy?','What should I know about daily life with narcolepsy?','How do I apply for patient benefits?'];
+    const pool=[...groups,'Which documents are needed for a benefit application?','What should I ask my doctor about persistent daytime sleepiness?','What should I know about taking medication?'];
     return [...new Set(pool)].filter(q=>q!==text).slice(0,3);
   }
   function questionSuggestionsMarkup(questions){
+    questions=window.mianbaoAi?.allowedSuggestedQuestions?.(questions)||[];if(!questions.length)return '';
     return `<section class="assistant-followup" aria-label="You may want to ask"><h4>${icon('star')}You may want to ask</h4>${questions.slice(0,3).map(q=>`<button type="button" data-question="${esc(q)}"><span>${esc(q)}</span><span aria-hidden="true">›</span></button>`).join('')}</section>`;
   }
   async function answerWithAi(session,user,replacing=null){

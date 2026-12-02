@@ -146,3 +146,27 @@ The Aliyun backend supports both the new SSE contract and the older JSON clients
 Streaming release: https://lieberhuang.github.io/narcolepsy-home-en/?v=stream-context-20261202
 
 The frontend uses this existing public repository. Backend source and deployment instructions are maintained separately in the private repository https://github.com/lieberHuang/mianbao-deepseek-backend . The runtime remains on Aliyun; GitHub Pages serves the frontend only.
+
+
+## Local suggestion-scope update — 2 December 2026
+
+Preview: http://127.0.0.1:8894/?v=suggestion-scope-20261202
+
+“You may want to ask” now excludes feature-operation guides except for patient-benefit applications. This affects recommendation cards, not answers to directly asked feature questions. The Aliyun model prompt produces contextual health/benefit questions; server-side filtering retains valid questions and uses prewritten topic-related knowledge questions if needed to preserve three choices. The local frontend additionally filters historical cards, excludes hidden recommendations from future conversation context and removes support-navigation questions from demo fallback. Included in the UI and recommendation release below. New backend replies follow the updated rule.
+
+
+## Local simulated status-bar removal — 2 December 2026
+
+Preview: http://127.0.0.1:8894/?v=no-statusbar-20261202
+
+Removed the simulated time, signal, Wi-Fi and battery row and its reserved height across the app. The back button, WeChat capsule, navigation, native safe-area spacing and business interactions remain. Checked Home, Knowledge, Me, profile and Ask Mianbao at 390px, 1024px touch and 1440px desktop widths: no status row, no extra top gap, correct footer clearance and no page errors. Simulated 37px device safe area is retained without doubling on login. Included in the UI and recommendation release below.
+
+
+Local follow-up: the Home top-left back button is removed. The top-right capsule and secondary-page return navigation are preserved. Preview: http://127.0.0.1:8894/?v=no-home-back-20261202 . Included in the UI and recommendation release below.
+
+
+## UI and recommendation release — 2 December 2026
+
+Preview: https://lieberhuang.github.io/narcolepsy-home-en/?v=ui-recommendations-20261202
+
+Includes patient-benefit-only feature guidance in suggested questions, historical recommendation filtering, removal of the simulated phone status row and its reserved space, and removal of the Home back button. Real device safe areas, the WeChat capsule, secondary-page return buttons, streaming conversation, records and companion behavior remain intact. Backend source is maintained in the private `lieberHuang/mianbao-deepseek-backend` repository and runs on Aliyun. No model credential is included in the frontend or source repository.

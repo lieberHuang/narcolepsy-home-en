@@ -14,7 +14,7 @@ const visualIconPaths={
 };
 function uiIcon(name){return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${visualIconPaths[name]||visualIconPaths.record}</svg>`}
 function uiCapsule(){return '<span class="wechat-capsule" aria-hidden="true"><i></i><i></i><i></i><b></b><em></em></span>'}
-function uiAppBar(title){return `<header class="visual-appbar"><button class="back" data-action="back" aria-label="Back">${uiIcon('back')}</button>${title?`<h1>${esc(title)}</h1>`:''}${uiCapsule()}</header>`}
+function uiAppBar(title,{back=true}={}){return `<header class="visual-appbar">${back?`<button class="back" data-action="back" aria-label="Back">${uiIcon('back')}</button>`:''}${title?`<h1>${esc(title)}</h1>`:''}${uiCapsule()}</header>`}
 function uiServiceIcon(index){return `<span class="reference-service-icon reference-service-icon--${index}" aria-hidden="true"></span>`}
 function uiQuick(title,dest,index,badge=''){return `<button class="quick" data-go="${dest}">${uiServiceIcon(index)}${badge?`<span class="quick-badge">${esc(badge)}</span>`:''}<span>${title}</span></button>`}
 function uiMoodFace(index){return `<span class="mood-face mood-face--${index}" aria-hidden="true"></span>`}
@@ -23,9 +23,8 @@ function visualLoginAllowed(){if(visualLoginConsents.terms&&visualLoginConsents.
 function applyVisualSheetTheme(){document.querySelectorAll('#sheet-root img[src="assets/mianbao-lamb.webp"]').forEach(image=>{image.src='assets/mianbao-hero-red.png'})}
 function applyVisualTheme(){
  const device=document.querySelector('body>.device');if(!device)return;device.dataset.visualPage=route.name;
- const bar=device.querySelector('.device__status');bar.innerHTML=`<span>9:41</span><div class="visual-status-icons"><svg viewBox="0 0 26 17" aria-hidden="true"><path d="M2 15v-3m5 3V9m5 6V6m5 9V3"/></svg><svg viewBox="0 0 22 17" aria-hidden="true"><path d="M2 5c5-5 13-5 18 0M5 9c3-3 9-3 12 0M9 13c1-1 3-1 4 0"/></svg><i></i></div>`;
  if(['home','special','mine'].includes(route.name)){
-  const page=app.querySelector('.page');if(page&&!page.querySelector('.visual-appbar')){const old=page.querySelector(':scope>.page-head');if(old)old.remove();page.insertAdjacentHTML('afterbegin',uiAppBar(route.name==='home'?'':route.name==='special'?'Health Records':'Me'))}
+  const page=app.querySelector('.page');if(page&&!page.querySelector('.visual-appbar')){const old=page.querySelector(':scope>.page-head');if(old)old.remove();page.insertAdjacentHTML('afterbegin',uiAppBar(route.name==='home'?'':route.name==='special'?'Health Records':'Me',{back:route.name!=='home'}))}
  }
  app.querySelectorAll('img[src="assets/mianbao-lamb.webp"]').forEach(image=>{image.src='assets/mianbao-hero-red.png'});
  applyVisualSheetTheme();
