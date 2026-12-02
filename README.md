@@ -170,3 +170,10 @@ Local follow-up: the Home top-left back button is removed. The top-right capsule
 Preview: https://lieberhuang.github.io/narcolepsy-home-en/?v=ui-recommendations-20261202
 
 Includes patient-benefit-only feature guidance in suggested questions, historical recommendation filtering, removal of the simulated phone status row and its reserved space, and removal of the Home back button. Real device safe areas, the WeChat capsule, secondary-page return buttons, streaming conversation, records and companion behavior remain intact. Backend source is maintained in the private `lieberHuang/mianbao-deepseek-backend` repository and runs on Aliyun. No model credential is included in the frontend or source repository.
+
+
+## Coordinator QR release — 2 December 2026
+
+Preview: https://lieberhuang.github.io/narcolepsy-home-en/?v=coordinator-qr-20261202
+
+My Coordinator displays the user-supplied WeCom QR image in place of the text placeholder. The original 396×396 PNG is copied byte-for-byte to `assets/wecom-coordinator-qr.png`; no QR content is regenerated or cropped. A responsive white frame preserves a square aspect ratio and padding around the complete code. Native image long-press is retained. Other support entries are unchanged.

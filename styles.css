@@ -220,7 +220,8 @@ body { gap: clamp(12px,1.8vw,26px); padding: 12px; }
 .specialist-card img { width: 135px; height: 135px; object-fit: contain; }
 .specialist-card h2 { font-size: 17px; margin: 7px 0; }
 .specialist-card p { color: #cd572c; font-size: 11px; line-height: 1.7; }
-.specialist-qr { display: grid; place-items: center; width: 165px; height: 165px; margin: 17px auto 11px; border: 2px dashed #eeb49f; border-radius: 16px; background: #fef8f7; color: #da7550; font-size: 13px; font-weight: 700; line-height: 1.6; }
+.specialist-qr { display: grid; place-items: center; width: min(100%,264px); aspect-ratio: 1; margin: 17px auto 11px; padding: 12px; border: 1px solid #f1ded4; border-radius: 16px; background: #fff; }
+.specialist-card .specialist-qr > img { display: block; width: 100%; height: auto; max-width: 100%; border-radius: 0; object-fit: contain; -webkit-touch-callout: default; }
 .specialist-card > small { display: block; color: #dd815f; font-size: 10px; }
 .setting-toggle { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0 16px; border-bottom: 1px solid var(--line); }
 .setting-toggle strong { display: block; font-size: 13px; }
