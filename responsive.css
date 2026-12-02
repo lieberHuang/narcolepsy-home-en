@@ -1,0 +1,73 @@
+/* Shared mobile input sizing, safe areas and large-screen reading width. */
+:root{--app-safe-top:env(safe-area-inset-top,0px);--app-safe-bottom:env(safe-area-inset-bottom,0px);--app-safe-left:env(safe-area-inset-left,0px);--app-safe-right:env(safe-area-inset-right,0px);--app-status-height:calc(40px + var(--app-safe-top));--app-nav-height:calc(60px + max(18px,var(--app-safe-bottom)))}
+#device .chat-bottom{position:static;flex:none;left:auto;right:auto;bottom:auto}
+#device .app-body{min-height:0;padding-bottom:14px}
+@media(max-width:800px),(hover:none) and (pointer:coarse){
+ html{width:100%;height:100%;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+ body{width:100%;height:100vh;height:var(--app-viewport-height,100dvh);min-height:0;padding:0;overflow:hidden;overscroll-behavior:none}
+ body>.device{width:100%;max-width:none;height:100vh;height:var(--app-viewport-height,100dvh);min-height:0;border:0;border-radius:0;box-shadow:none;margin:0}
+ .device__status{height:var(--app-status-height);padding-top:calc(11px + var(--app-safe-top));padding-left:max(20px,var(--app-safe-left));padding-right:max(20px,var(--app-safe-right))}
+ body>.device>.app{height:calc(100% - var(--app-status-height) - var(--app-nav-height));min-height:0;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;scroll-padding-bottom:24px}
+ body>.device.device--no-tabs>.app{height:calc(100% - var(--app-status-height))}
+ body>.device[data-visual-page=login]>.app{height:100%;padding-top:var(--app-safe-top);padding-bottom:var(--app-safe-bottom)}
+ body>.device>.tabbar{height:var(--app-nav-height);padding:0 max(8px,var(--app-safe-right)) max(18px,var(--app-safe-bottom)) max(8px,var(--app-safe-left))}
+ .tabbar:after{bottom:max(7px,calc(var(--app-safe-bottom) / 3))}
+ body>.device.device--no-tabs>.app.app--mianbao-service{padding-bottom:var(--app-safe-bottom)}
+ .app:has(.page--benefit-intro){padding-bottom:calc(74px + max(14px,var(--app-safe-bottom)))}
+ .benefit-fixed-action{padding-left:max(18px,var(--app-safe-left));padding-right:max(18px,var(--app-safe-right));padding-bottom:max(14px,var(--app-safe-bottom))}
+ .benefit-fixed-action .benefit-apply-button{max-width:640px;margin-inline:auto}
+ .home-companion-floating-layer{right:max(12px,var(--app-safe-right));bottom:calc(var(--app-nav-height) + 8px)}
+ .home-companion-floating-layer.is-tucked{right:var(--app-safe-right)}
+ .sheet-body,.journey-record-scroll,.assistant-workflow-body,.assistant-payment-body{min-height:0;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;scroll-padding-block:16px}
+ .home-voice-mask{padding-left:max(24px,var(--app-safe-left));padding-right:max(24px,var(--app-safe-right))}
+ .home-voice-close{right:max(14px,var(--app-safe-right));top:max(15px,var(--app-safe-top))}
+ input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]):not([type=range]),textarea,select,body .device textarea,body .device select,#device #chatForm #chatInput,#device .form-field :is(input,textarea,select){font-size:16px}
+ input,textarea,select{scroll-margin-block:20px}
+ #device .new-chat-button{width:44px;height:44px;min-width:44px}
+ #device #chatForm.composer{grid-template-columns:44px minmax(0,1fr) 44px 44px;gap:6px}
+ #device #chatForm .assistant-composer-icon,#device #chatForm .send-button{width:44px;height:44px;min-width:44px}
+ #device #chatForm #chatInput{min-height:44px}
+ .education-video-wrap video{max-height:calc(100dvh - 152px);min-height:160px}
+}
+/* The embedded record frame has no simulated phone status or tab bar. */
+body.assistant-journey-embed>.device>.app{height:100%!important;padding-top:0;padding-bottom:0}
+/* Spacious tablet content stays centered and readable, with comfortable controls. */
+@media(min-width:600px) and (hover:none) and (pointer:coarse){
+ .app>.page:not(.page--benefit-intro):not(.journey-record-page){max-width:720px;margin-inline:auto}
+ .app>.page--knowledge{padding-inline:20px!important}
+ .reference-home-hero{height:180px;display:flex;align-items:center}
+ .reference-home-hero h1{font-size:29px;line-height:1.3}
+ .reference-home-hero>img{width:210px;height:200px;right:12px;top:-9px}
+ .reference-home-hero p{font-size:12px}
+ .reference-service-card .quick>span:last-child{font-size:14px}
+ .reference-checkin .mood .mood-label{font-size:13px}
+ .knowledge-welcome{min-height:215px}.knowledge-welcome h2{font-size:28px}.knowledge-welcome p{font-size:13px}.knowledge-welcome>img{width:180px;height:195px;right:12px}
+ .knowledge-cover{width:88px;height:90px;min-height:90px}.knowledge-card-content>strong{font-size:17px}.knowledge-meta{font-size:12px}.knowledge-list{gap:22px}
+ .knowledge-detail-body p{font-size:16px}.benefit-introduction{max-width:680px;margin-inline:auto}
+ #device .conversation{max-width:700px;margin-inline:auto}.journey-record-scroll>*{max-width:680px;margin-left:auto;margin-right:auto}
+}
+/* Desktop preview grows with the available space while keeping the app's proportions. */
+@media(min-width:1024px) and (hover:hover) and (pointer:fine){
+ body{padding:24px}
+ body>.device{width:460px;height:min(960px,calc(100dvh - 48px))}
+}
+@media(min-width:1440px) and (hover:hover) and (pointer:fine){body>.device{width:500px}}
+/* Short viewports retain scrollable forms and an accessible voice hold button. */
+@media(max-height:640px){
+ .home-voice-mask{padding-top:32px;padding-bottom:max(18px,var(--app-safe-bottom));gap:10px}
+ .home-voice-mascot{width:62px;height:67px;margin-bottom:7px}
+ .home-voice-stage h2{font-size:16px;margin-bottom:7px}.home-voice-subtitle{font-size:11px;line-height:1.45}
+ .home-voice-meter{height:88px;margin:6px 0;gap:7px}.home-voice-mic,.home-voice-mic svg{height:32px;width:28px}.home-voice-message{font-size:11px;min-height:18px}
+ .home-voice-controls>p{font-size:11px;margin-bottom:8px}.home-voice-hold{min-height:50px}
+}
+@media(max-height:480px) and (orientation:landscape){
+ .home-voice-mask{padding-top:18px;padding-bottom:16px}
+ .home-voice-mascot,.home-voice-subtitle{display:none}
+ .home-voice-stage{margin:0;flex:1;display:flex;flex-direction:column;justify-content:center}
+ .home-voice-stage h2{font-size:16px;max-width:80%}.home-voice-meter{height:70px;margin:3px 0;gap:5px}
+ .home-voice-controls{max-width:520px;margin-inline:auto}.home-voice-controls>p{margin-bottom:6px}.home-voice-hold{min-height:46px}
+ #device .app-header{padding:6px 12px;gap:8px}#device .app-logo{width:32px;height:32px}#device .header-copy h2{font-size:16px;margin:0}#device .header-copy #headerBadge{display:none}
+ #device .conversation-actions{padding:5px 10px;gap:6px}#device .conversation-action{padding:7px 10px;min-height:39px}#device #chatForm{padding:6px 10px}
+ #device .feature{min-height:96px;padding:7px 6px}#device .feature strong{min-height:0;font-size:11px;line-height:1.3}#device .feature small{font-size:10px;line-height:1.3}#device .feature-icon{width:28px;height:28px;margin-bottom:4px}#device .feature-icon>svg{width:18px;height:18px}
+ .assistant-workflow-dialog{height:100%;max-height:100%;border-radius:0}
+}

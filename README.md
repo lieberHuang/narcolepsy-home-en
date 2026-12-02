@@ -125,3 +125,9 @@ Validated the 5-second initial/reveal/interaction triggers, sheet and voice paus
 English preview: https://lieberhuang.github.io/narcolepsy-home-en/?v=mianbao-peek-5s-20261201
 
 Includes the dedicated transparent peeking/waving animation, identical character artwork and display proportions in both states, five-second auto-tuck on first display and manual expansion, and timer suspension for open sheets, voice recording, navigation and hidden tabs. The existing profile, medication and voice-popup interactions and save rules are preserved and were verified by source comparison and browser flows.
+
+## Mobile and large-screen release — 2 December 2026
+
+English preview: https://lieberhuang.github.io/narcolepsy-home-en/?v=mobile-large-20261202
+
+Adds full-width landscape/tablet presentation, centered tablet reading widths and larger desktop previews, safe-area handling, 16px mobile text controls, 44px chat touch targets, reduced-keyboard viewport sizing and a chat footer that no longer overlays service buttons. Existing record, popup and five-second companion behavior remains unchanged. See `MOBILE_COMPATIBILITY.md` for the device sizes, browser-engine checks and their limits.

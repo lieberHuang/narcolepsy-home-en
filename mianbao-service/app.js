@@ -144,7 +144,7 @@
     finally{assistantMediaBusy=false;render();}
   }
   function openNativeMedication(){
-    care.beforeNavigate();closeModal();const params=new URLSearchParams({assistantMedication:'1',v:'english-20261201'});
+    care.beforeNavigate();closeModal();const params=new URLSearchParams({assistantMedication:'1',v:'mobile-large-20261202'});
     renderAssistantWorkflow('Medication Log',`<iframe id="assistantJourneyFrame" title="Medication Log" src="../index.html?${params.toString()}"></iframe>`,'','medication');
   }
 
@@ -176,7 +176,7 @@
     assistantWorkflowMode='';dialog.close();dialog.innerHTML='';return true;
   }
   function openNativeJourney(caseId=''){
-    care.beforeNavigate();closeModal();const params=new URLSearchParams({assistantJourney:'1',v:'assistant-media-20261019'});if(caseId)params.set('caseId',caseId);
+    care.beforeNavigate();closeModal();const params=new URLSearchParams({assistantJourney:'1',v:'mobile-large-20261202'});if(caseId)params.set('caseId',caseId);
     renderAssistantWorkflow('Record Symptoms',`<iframe id="assistantJourneyFrame" title="Symptom Records" src="../index.html?${params.toString()}"></iframe>`,'','journey');
   }
   async function confirmChatMedia(id){
