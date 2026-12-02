@@ -225,8 +225,32 @@
     }
   });
 
+  function pharmacyPreviewData(){
+    try{if(window.parent!==window&&typeof window.parent.getMianbaoPharmacyPreview==='function')return window.parent.getMianbaoPharmacyPreview();}catch{}
+    return window.JinqiaoPharmacies.preview();
+  }
+  function pharmacyPreviewMarkup(m){
+    const map=window.JinqiaoPharmacies,center=map.station,pos=map.position(center),places=(m.pharmacies||[]).filter(p=>p&&Number.isFinite(p.distance)).slice(0,5);
+    return `<div class="message"><span class="bot-dot"><img src="assets/mianbao-guide-red.png" alt="Mianbao"></span><article class="bubble assistant-pharmacy-card"><button type="button" class="assistant-pharmacy-open" data-chat-pharmacy-map="${esc(m.id)}" aria-label="Open Pharmacy Map near Jinqiao Metro Station"><header><span class="assistant-pharmacy-icon">${icon('map')}</span><div><h3>Pharmacy Map</h3><p>Pharmacies near Jinqiao</p></div></header><div class="assistant-pharmacy-map"><div class="assistant-pharmacy-map-image"><img src="../assets/jinqiao-pharmacy-map.svg" alt="Street map around Jinqiao Metro Station"><span class="assistant-pharmacy-pin" style="left:${pos.left}%;top:${pos.top}%"><i>M</i><b>Jinqiao Metro Station</b></span></div><span class="assistant-pharmacy-map-label">Search center</span></div><div class="assistant-pharmacy-location"><strong>${esc(center.name)}</strong><small>${esc(center.city)} · ${esc(center.line)} · ${center.lat.toFixed(5)}, ${center.lon.toFixed(5)}</small></div><div class="assistant-pharmacy-list-heading">${places.length?`Nearest ${places.length} pharmacies`:'Nearby pharmacies'}</div><ol class="assistant-pharmacy-list">${places.map((p,i)=>`<li data-chat-pharmacy-id="${esc(p.id)}"><span class="assistant-pharmacy-rank">${i+1}</span><span class="assistant-pharmacy-place"><strong title="${esc(p.address||map.direction(p))}">${esc(p.name)}</strong></span><span class="assistant-pharmacy-distance">${p.distance.toFixed(1)} km</span></li>`).join('')}</ol>${places.length?'':'<p class="assistant-pharmacy-empty">Open the map to refresh nearby pharmacy locations.</p>'}<div class="assistant-pharmacy-cta">Open Pharmacy Map</div></button><footer class="assistant-pharmacy-source"><span>Within 3 km · straight-line distance${m.updatedAt?`<br>Map data: ${esc(String(m.updatedAt).slice(0,10))}`:''}</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a></footer></article></div>`;
+  }
+  function sendPharmacyPreview(text){
+    if(assistantMediaBusy)return showToast('Wait for the current entry to finish saving.');
+    const data=pharmacyPreviewData(),previous=JSON.parse(JSON.stringify(state)),previousActive=activeSession,previousView=view,session=ensureSession();
+    const turn='turn-'+(crypto.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2)),at=now().toISOString();
+    const summary=`Pharmacy Map search center: ${data.center.name}, ${data.center.city}, ${data.center.line} (${data.center.lat}, ${data.center.lon}). Map data as of ${data.updatedAt||'the available snapshot'}. Nearest pharmacies by straight-line distance within 3 km:\n`+data.pharmacies.map((p,i)=>`${i+1}. ${p.name}, ${p.distance.toFixed(1)} km, ${p.address||window.JinqiaoPharmacies.direction(p)} (${p.lat}, ${p.lon}).`).join('\n')+'\nThese are public map locations, not medication stock or opening-hour confirmation.';
+    session.messages.push({role:'user',text,aiTurnId:turn,aiStatus:'answered'},{id:'pharmacy-'+turn,role:'bot',kind:'pharmacyPreview',provider:'local-service',aiReplyTo:turn,at,...data,parts:[{text:summary}]});session.updated=at;
+    if(!save()){state=previous;activeSession=previousActive;view=previousView;return;}
+    closeModal();view='chat';care?.clearComposer();render();scrollToPharmacyCard('pharmacy-'+turn);
+  }
+  function scrollToPharmacyCard(id){requestAnimationFrame(()=>$$('[data-chat-pharmacy-map]').find(el=>el.dataset.chatPharmacyMap===id)?.closest('.message')?.scrollIntoView({block:'start'}));}
+  function openChatPharmacyMap(cardId){
+    const session=state.sessions.find(s=>s.messages.some(m=>m.id===cardId&&m.kind==='pharmacyPreview'));if(session){activeSession=session.id;state.activeSessionId=session.id;if(!save())return;}
+    try{if(window.parent!==window&&typeof window.parent.getMianbaoPharmacyPreview==='function'){window.parent.postMessage({type:'mianbao-open-pharmacy',cardId},location.origin);return;}}catch{}
+    location.assign('../?entry=pharmacy&v=chat-pharmacy-20261202');
+  }
   function renderMessage(m){
     if(m.aiError){const partial=m.provider==='deepseek'?(m.parts||[]).map(p=>p.text||'').join('\n\n'):'';return `<div class="message"><span class="bot-dot"><img src="assets/mianbao-guide-red.png" alt="Mianbao"></span><div class="bubble assistant-reply-error" data-ai-reply-to="${esc(m.aiReplyTo)}">${partial?`<small class="assistant-ai-label">AI-generated · Incomplete</small><p class="assistant-stream-text">${esc(partial)}</p>`:''}<p role="status">${esc(m.errorMessage||(!partial&&m.parts?.[0]?.text)||'Mianbao could not reply. Please retry.')}</p><button type="button" class="inline-action" data-ai-retry="${esc(m.aiReplyTo)}">Retry reply</button></div></div>`;}
+    if(m.kind==='pharmacyPreview')return pharmacyPreviewMarkup(m);
     const media=mediaMessageMarkup(m);if(media!==null)return media;
     if(care&&m.kind)return care.message(m);
     if(m.role==='user')return `<div class="message user"><div class="bubble">${esc(m.text)}</div></div>`;
@@ -325,6 +349,7 @@
   }
   function sendQuestion(text){
     text=text.trim();if(!text)return;if(typing)return showToast('Processing your last question. Please wait.');if(care?.interceptText(text))return;
+    if(/^(?:pharmacy(?:\s+map)?|pharmacies)[.!?]*$/i.test(text))return sendPharmacyPreview(text);
     closeModal();view='chat';const session=ensureSession(),updated=session.updated,user={role:'user',text,aiTurnId:'turn-'+(crypto.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2))};session.messages.push(user);session.updated=now().toISOString();
     if(!save()){session.messages.pop();session.updated=updated;return;}care?.clearComposer();render();
     if(window.mianbaoAi?.enabled){answerWithAi(session,user);return;}
@@ -483,6 +508,7 @@ openSheet(pharmacy?'Contact sample pharmacy':'Support',`<div class="call-content
   }
   document.addEventListener('click',e=>{
     const el=e.target.closest('button,[data-dismiss]');if(!el)return;
+    if(el.hasAttribute('data-chat-pharmacy-map')){openChatPharmacyMap(el.dataset.chatPharmacyMap);return;}
     if(el.hasAttribute('data-payment-page-back')){backPaymentPage();return;}
     if(el.dataset.dismiss){closeModal();return;}
     if(el.dataset.action)actions(el.dataset.action,el);
@@ -581,6 +607,7 @@ openSheet(pharmacy?'Contact sample pharmacy':'Support',`<div class="call-content
   render();openingView=false;
   // Demo deep links: index.html?order=latest or ?entry=wechat / ?entry=drug-search.
   const params=new URLSearchParams(location.search);
+  if(params.get('returnPharmacyCard'))scrollToPharmacyCard(params.get('returnPharmacyCard'));
   if(['apply','orders','enroll'].includes(params.get('benefitEntry')))handleBenefitIntent(params.get('benefitEntry'));
   if(params.has('order')){const o=latest();if(o){state.type=o.type;state.code=o.code;state.enrollment=o.code==='00'?'noApplication':o.code==='15'?'orderRejected':['10','20-pharmacy','21'].includes(o.code)?'orderReview':'approved';}render();openPayment(params.get('order')==='latest'?latest()?.id:params.get('order'));}
   if(params.get('entry')==='recordJourney')care.beginRecord();

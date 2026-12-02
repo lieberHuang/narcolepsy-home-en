@@ -188,3 +188,14 @@ On the first authenticated Health Records visit, empty categories receive 18 exa
 Categories with existing events or scored assessments are preserved. An initialization version prevents repeat insertion on reload or restoring entries after they are individually deleted. New user entries continue through existing flows. All defaults carry a source marker and remain within the main browser account storage, so account deletion removes them. SRSS defaults are separate score records and never pretend an image was uploaded; the photo workflow is unchanged. No default medication, symptom-folder, login/profile or benefit data is added.
 
 Health Record charts display individual counts/scores above each bar. A separate plotting track prevents date labels from shrinking tall bars out of proportion.
+
+
+## In-chat Pharmacy Map card — 2 December 2026
+
+Preview: https://lieberhuang.github.io/narcolepsy-home-en/?v=chat-pharmacy-20261202
+
+Sending `pharmacy` (case/whitespace insensitive, also `pharmacy map` or `pharmacies`) in Ask Mianbao adds a service card inside the conversation. It shows the fixed Jinqiao Metro Station search center, a cropped street-map preview with the correctly positioned station marker, and up to five pharmacies sorted by straight-line distance within 3 km. The bundled map data contains five matching locations. The card and Pharmacy Map share the same normalization, distance calculation and location source; a previously refreshed parent map is reused when available. Map date and OpenStreetMap attribution are retained, with no invented stock or opening-hour claims.
+
+The entire card's main area opens the existing Pharmacy Map module. Back restores the conversation and scrolls to that card. Cards persist on refresh, are removed with chat clearing and stay within their conversation. Their public location details join the text context for follow-up questions such as “How far is the first one?”; this does not add private health records or change the recommendation-scope restriction. The keyword does not call DeepSeek. Existing active form handling keeps priority, and a busy generation is handled by the existing wait/stop behavior. Empty map data shows a refresh direction rather than invented locations.
+
+`pharmacy-shared.js` is a shared read-only data utility; `window.getMianbaoPharmacyPreview()` exposes only public map data from the host. Navigation uses the existing same-origin/source-checked message handler. The standalone assistant opens the authenticated root `?entry=pharmacy` route.

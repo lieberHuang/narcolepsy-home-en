@@ -23,7 +23,7 @@ function allowedSuggestedQuestions(values){
   function messages(history){
     const users=history.filter(m=>m.role==='user'&&m.aiTurnId&&typeof m.text==='string'&&m.text.trim()),current=users.at(-1);
     if(!current)return [];
-    const replies=new Map(history.filter(m=>m.provider==='deepseek'&&m.aiReplyTo&&!m.aiError&&!m.aiStreaming).map(m=>[m.aiReplyTo,m]));
+    const replies=new Map(history.filter(m=>(m.provider==='deepseek'||m.kind==='pharmacyPreview')&&m.aiReplyTo&&!m.aiError&&!m.aiStreaming).map(m=>[m.aiReplyTo,m]));
     const turns=[];
     for(const user of users){
       if(user===current)continue;const answer=replies.get(user.aiTurnId);if(!answer||['failed','interrupted'].includes(user.aiStatus))continue;

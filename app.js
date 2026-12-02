@@ -18,7 +18,7 @@ if(!Array.isArray(state.documentCases))state.documentCases=[];
 if(!Array.isArray(state.scaleScores))state.scaleScores=[];
 if(!Array.isArray(state.voiceCases))state.voiceCases=[];
 if(!state.loginSession?.phoneAuthorized&&state.authStatus!=='closed')state.authStatus='signed-out';
-let route={name:state.authStatus==='closed'?'mine':state.authStatus==='active'?'home':'login'}, stack=[], essStep=0, essAnswers=Array(8).fill(null), napTimer=null, napRemaining=0, napStarted=false, gameState=null, toastTimer;
+let route={name:state.authStatus==='closed'?'mine':state.authStatus==='active'?(new URLSearchParams(location.search).get('entry')==='pharmacy'?'pharmacy':'home'):'login'}, stack=[], essStep=0, essAnswers=Array(8).fill(null), napTimer=null, napRemaining=0, napStarted=false, gameState=null, toastTimer;
 let sheet=null, weekOffset=0, activeScale='ESS', pharmacyLocation={lat:31.2630973,lon:121.6072301}, pharmacyStores=[], pharmacyLoading=false, pharmacyError='', photoPreviewUrl='';
 if(assistantJourneyEmbed||assistantMedicationEmbed){document.body.classList.add('assistant-journey-embed');if(state.authStatus==='active')route={name:assistantMedicationEmbed?'medReminder':'journey',...(new URLSearchParams(location.search).get('caseId')?{caseId:new URLSearchParams(location.search).get('caseId')}:{})};sheet=null;}
 let homePreviewState=null, specialPreviewState=null;
@@ -161,7 +161,7 @@ function special(){
     ${scaleCardsMarkup()}
   </div>`;
 }
-function ai(){return `<iframe id="mianbaoServiceFrame" class="mianbao-service-frame" title="Narcolepsy Home · Ask Mianbao" src="mianbao-service/index.html?v=suggestion-scope-20261202${route.benefitIntent?'&amp;benefitEntry='+encodeURIComponent(route.benefitIntent):''}" allow="microphone"></iframe>`}
+function ai(){return `<iframe id="mianbaoServiceFrame" class="mianbao-service-frame" title="Narcolepsy Home · Ask Mianbao" src="mianbao-service/index.html?v=chat-pharmacy-20261202${route.benefitIntent?'&amp;benefitEntry='+encodeURIComponent(route.benefitIntent):''}${route.pharmacyCardId?'&amp;returnPharmacyCard='+encodeURIComponent(route.pharmacyCardId):''}" allow="microphone"></iframe>`}
 function paymentSummary(){const source=state.insuranceStatus||'unclaimed';const key=['unclaimed','reviewing'].includes(source)?source:['applied','claimed','rejected'].includes(source)?'applied':'unclaimed';const states={unclaimed:{label:'Not applied',copy:'Explore patient benefits and the application process.',action:'Explore the application process'},reviewing:{label:'Under review',copy:'Your application is under review. View its progress.',action:'View application progress'},applied:{label:'Applied',copy:'View your application details and service progress.',action:'View application details'}};return {key,...states[key]}}
 function rights(){return knowledgeCenter()}
 
@@ -340,7 +340,7 @@ if(state.authStatus==='active')runNapTicker();
 window.addEventListener('message',event=>{
  const frame=document.getElementById('mianbaoServiceFrame');
  if(!['ai','benefitService'].includes(route.name)||event.origin!==location.origin||event.source!==frame?.contentWindow)return;
- if(event.data?.type==='mianbao-open-pharmacy'){go('pharmacy');return}
+ if(event.data?.type==='mianbao-open-pharmacy'){if(typeof event.data.cardId==='string'&&event.data.cardId.length<150)route={...route,pharmacyCardId:event.data.cardId};go('pharmacy');return}
  if(event.data?.type!=='mianbao-payment-page-state')return;
  if(route.name==='benefitService'&&event.data.open===false){back();return}
  document.querySelector('.device').classList.toggle('device--no-tabs',route.name==='benefitService'||event.data.open===true);
